@@ -139,6 +139,8 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="planner",
         actions=(
+            "orders.read",
+            "order-history.read",
             "forecasts.read",
             "forecasts.predict",
             "forecasts.adjust",
@@ -267,6 +269,8 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "workspace.read",
             "workspace.save-view",
             "shipments.read",
+            "orders.read",
+            "order-history.read",
             "risks.read",
             "risks.assign",
             "risks.export",

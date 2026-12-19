@@ -982,6 +982,153 @@ def seed_data(engine) -> None:
                             "end_at": datetime(2027, 1, 10, tzinfo=UTC),
                         },
                     )
+        # P27 订单详情演示：部分签收（100 签收 65 余 35 不齐套）、逾期后取消保留原承诺、工单/物料/需求时间
+        p27_site_id = str(uuid5(NAMESPACE_URL, "nexus-p27-site:SH-01"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.site (tenant_id, id, org_id, code, kind, zone, calendar)
+                VALUES (:t, :id, :org, 'SH-01', 'factory', 'Asia/Shanghai', 'factory-5d')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": p27_site_id, "org": str(demo.ORG_HUADONG)},
+        )
+        p27_sales_id = str(uuid5(NAMESPACE_URL, "nexus-p27-sales:SO-DEMO-ORD-04"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO plan.sales (tenant_id, id, org_id, customer, period, order_no)
+                VALUES (:t, :id, :org, '华东重点客户', '2026-12-01', 'SO-DEMO-ORD-04')
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET customer = EXCLUDED.customer, org_id = EXCLUDED.org_id
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": p27_sales_id, "org": str(demo.ORG_HUADONG)},
+        )
+        p27_lines = [
+            (
+                "1",
+                100,
+                35,
+                "20",
+                "USD",
+                datetime(2027, 1, 10, 10, tzinfo=UTC),
+                [
+                    ("POD-P27-SO04-1", "40", datetime(2026, 12, 8, 10, tzinfo=UTC)),
+                    ("POD-P27-SO04-2", "25", datetime(2026, 12, 12, 10, tzinfo=UTC)),
+                ],
+            ),
+            (
+                "2",
+                50,
+                0,
+                "15",
+                "CNY",
+                datetime(2026, 12, 15, 10, tzinfo=UTC),
+                [],
+            ),
+        ]
+        for seq, qty, open_qty, price, currency, due_at, pods in p27_lines:
+            line_id = str(uuid5(NAMESPACE_URL, f"nexus-p27-line:SO-DEMO-ORD-04:{seq}"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.line
+                      (tenant_id, id, sales_id, material_id, seq, due_at, qty, open_qty, price, currency)
+                    VALUES (:t, :id, :sales, :mat, :seq, :due, :qty, :open_qty, :price, :currency)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": line_id,
+                    "sales": p27_sales_id,
+                    "mat": str(demo.MATERIAL_ID),
+                    "seq": int(seq),
+                    "due": due_at,
+                    "qty": str(qty),
+                    "open_qty": str(open_qty),
+                    "price": price,
+                    "currency": currency,
+                },
+            )
+            for pod_index, (external, pod_qty, signed_at) in enumerate(pods, start=1):
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO plan.pod (tenant_id, id, line_id, external, qty, signed_at)
+                        VALUES (:t, :id, :line, :ext, :qty, :signed)
+                        ON CONFLICT (tenant_id, id) DO NOTHING
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(uuid5(NAMESPACE_URL, f"nexus-p27-pod:SO-DEMO-ORD-04:{seq}:{pod_index}")),
+                        "line": line_id,
+                        "ext": external,
+                        "qty": pod_qty,
+                        "signed": signed_at,
+                    },
+                )
+        p27_lines_by_seq = {
+            "1": str(uuid5(NAMESPACE_URL, "nexus-p27-line:SO-DEMO-ORD-04:1")),
+            "2": str(uuid5(NAMESPACE_URL, "nexus-p27-line:SO-DEMO-ORD-04:2")),
+        }
+        p27_works = [
+            ("WO-DEMO-01", "70", "A", 1, datetime(2026, 12, 28, 18, tzinfo=UTC)),
+            ("WO-DEMO-02", "30", "B", 2, datetime(2026, 12, 29, 18, tzinfo=UTC)),
+        ]
+        p27_work_ids: dict[str, str] = {}
+        for work_no, work_qty, shift, priority, due_at in p27_works:
+            work_id = str(uuid5(NAMESPACE_URL, f"nexus-p27-work:{work_no}"))
+            p27_work_ids[work_no] = work_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.work_order
+                      (tenant_id, id, material_id, site_id, work_no, qty, shift, priority, frozen, due_at)
+                    VALUES (:t, :id, :mat, :site, :no, :qty, :shift, :priority, false, :due)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": work_id,
+                    "mat": str(demo.MATERIAL_ID),
+                    "site": p27_site_id,
+                    "no": work_no,
+                    "qty": work_qty,
+                    "shift": shift,
+                    "priority": priority,
+                    "due": due_at,
+                },
+            )
+        p27_pegs = [
+            ("WO-DEMO-01", "70", datetime(2026, 12, 22, 8, tzinfo=UTC), 1),
+            ("WO-DEMO-02", "30", datetime(2026, 12, 25, 8, tzinfo=UTC), 2),
+        ]
+        for work_no, peg_qty, need_at, seq in p27_pegs:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.peg
+                      (tenant_id, id, line_id, work_id, snapshot_id, qty, need_at, seq)
+                    VALUES (:t, :id, :line, :work, :snap, :qty, :need, :seq)
+                    ON CONFLICT (tenant_id, line_id, snapshot_id, seq) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p27-peg:SO-DEMO-ORD-04:{seq}")),
+                    "line": p27_lines_by_seq["1"],
+                    "work": p27_work_ids[work_no],
+                    "snap": policy_snapshot_id,
+                    "qty": peg_qty,
+                    "need": need_at,
+                    "seq": seq,
+                },
+            )
         # P44 智能体管理演示：来源身份、职责、工具白名单、启停状态与运行费用（模拟数据）
         demo_agents = [
             (

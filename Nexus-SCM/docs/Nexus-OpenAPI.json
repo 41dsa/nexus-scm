@@ -35981,6 +35981,102 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "line_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "raw_signed_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "deliverable_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "over_received_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "fulfillment_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partial",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "kit_complete": {
+            "type": "boolean"
+          },
+          "risk_included": {
+            "type": "boolean"
+          },
+          "risk_included_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "promise_preserved": {
+            "type": "boolean"
+          },
+          "pod_batches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryPodBatch"
+            }
+          },
+          "work_orders": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryWorkOrder"
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryMilestone"
+            }
           }
         },
         "additionalProperties": false,
@@ -36049,6 +36145,16 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "orders": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryOrderBrief"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/OrderHistorySummary"
           }
         },
         "additionalProperties": false,
@@ -45551,6 +45657,280 @@
         "required": [
           "id",
           "identity_key"
+        ]
+      },
+      "OrderHistoryPodBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "external": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective": {
+            "type": "boolean"
+          },
+          "accepted_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cumulative_effective": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "excess_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "required": [
+          "id",
+          "external",
+          "qty",
+          "signed_at",
+          "effective",
+          "accepted_qty",
+          "cumulative_effective",
+          "note"
+        ]
+      },
+      "OrderHistoryWorkOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "peg_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "peg_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "need_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "peg_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "work_material_family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "work_material_uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "work_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "shift": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "work_due_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "peg_id",
+          "work_id",
+          "work_no",
+          "peg_qty",
+          "need_at",
+          "peg_seq",
+          "snapshot_id",
+          "work_material_id",
+          "site_id",
+          "site_code",
+          "site_kind",
+          "site_zone",
+          "work_qty",
+          "shift",
+          "priority",
+          "frozen",
+          "work_due_at"
+        ]
+      },
+      "OrderHistoryMilestone": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "done",
+              "pending"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state",
+          "detail"
+        ]
+      },
+      "OrderHistoryOrderBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "order_no",
+          "customer"
+        ]
+      },
+      "OrderHistorySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "line_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "order_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partial_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kit_incomplete_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_included_line_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "line_count",
+          "order_count",
+          "partial_count",
+          "completed_count",
+          "cancelled_count",
+          "kit_incomplete_count",
+          "risk_included_line_count"
         ]
       }
     },

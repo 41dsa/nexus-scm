@@ -18,6 +18,7 @@ from app.modules.gov.jobs import router as jobs_router
 from app.modules.gov.knowledge import router as knowledge_router
 from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
+from app.modules.gov.order_history import router as order_history_router
 from app.modules.gov.orders import router as orders_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
@@ -48,6 +49,7 @@ router.include_router(agents_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)
 router.include_router(orders_router)
+router.include_router(order_history_router)
 router.include_router(policies_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)

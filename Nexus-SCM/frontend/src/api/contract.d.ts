@@ -6356,6 +6356,29 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            order_id?: string;
+            order_no?: string;
+            customer?: string;
+            line_seq?: number;
+            /** Format: uuid */
+            material_id?: string;
+            material_code?: string;
+            material_family?: string;
+            material_uom?: string;
+            qty?: string;
+            raw_signed_qty?: string;
+            deliverable_qty?: string;
+            over_received_qty?: string;
+            /** @enum {string} */
+            fulfillment_state?: "open" | "partial" | "completed" | "cancelled";
+            kit_complete?: boolean;
+            risk_included?: boolean;
+            risk_included_qty?: string;
+            promise_preserved?: boolean;
+            pod_batches?: components["schemas"]["OrderHistoryPodBatch"][];
+            work_orders?: components["schemas"]["OrderHistoryWorkOrder"][];
+            milestones?: components["schemas"]["OrderHistoryMilestone"][];
         };
         OrderHistoryRowPage: {
             /** @description 当前页数据 */
@@ -6384,6 +6407,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            orders?: components["schemas"]["OrderHistoryOrderBrief"][];
+            summary?: components["schemas"]["OrderHistorySummary"];
         };
         InventoryCorrectInput: {
             /**
@@ -10038,6 +10063,72 @@ export interface components {
             /** Format: uuid */
             id: string;
             identity_key: string;
+        };
+        OrderHistoryPodBatch: {
+            /** Format: uuid */
+            id: string;
+            external: string;
+            qty: string;
+            /** Format: date-time */
+            signed_at: string;
+            effective: boolean;
+            accepted_qty: string;
+            cumulative_effective: string;
+            note: string;
+            excess_qty?: string;
+        };
+        OrderHistoryWorkOrder: {
+            /** Format: uuid */
+            peg_id: string;
+            /** Format: uuid */
+            work_id: string;
+            work_no: string;
+            peg_qty: string;
+            /** Format: date-time */
+            need_at: string;
+            peg_seq: number;
+            /** Format: uuid */
+            snapshot_id: string;
+            /** Format: uuid */
+            work_material_id: string;
+            work_material_code?: string;
+            work_material_family?: string;
+            work_material_uom?: string;
+            /** Format: uuid */
+            site_id: string;
+            site_code: string;
+            site_kind: string;
+            site_zone: string;
+            work_qty: string;
+            shift: string;
+            priority: number;
+            frozen: boolean;
+            /** Format: date-time */
+            work_due_at: string;
+        };
+        OrderHistoryMilestone: {
+            key: string;
+            label: string;
+            /** Format: date-time */
+            at?: string | null;
+            /** @enum {string} */
+            state: "done" | "pending";
+            detail: string;
+        };
+        OrderHistoryOrderBrief: {
+            /** Format: uuid */
+            id: string;
+            order_no: string;
+            customer: string;
+        };
+        OrderHistorySummary: {
+            line_count: number;
+            order_count: number;
+            partial_count: number;
+            completed_count: number;
+            cancelled_count: number;
+            kit_incomplete_count: number;
+            risk_included_line_count: number;
         };
     };
     responses: {
