@@ -269,6 +269,75 @@ def seed_data(engine) -> None:
                     "receipt": receipt,
                 },
             )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.stock
+                  (tenant_id, id, site_id, material_id, bin_code, lot, good, blocked, reserved, rev)
+                VALUES (:t, :id, :site, :mat, '01', 'B120', 900, 50, 100, 1)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_STOCK_SUZHOU_ID),
+                "site": str(demo.SITE_SUZHOU),
+                "mat": str(demo.MATERIAL_ID),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.stock
+                  (tenant_id, id, site_id, material_id, bin_code, lot, good, blocked, reserved, rev)
+                VALUES (:t, :id, :site, :mat, '01', 'B120', 400, 0, 50, 1)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_STOCK_SHANGHAI_ID),
+                "site": str(demo.SITE_SHANGHAI),
+                "mat": str(demo.MATERIAL_ID),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.move
+                  (tenant_id, id, origin_id, target_id, material_id, ref_no, qty, shipped,
+                   lost, returned, cancelled, received)
+                VALUES (:t, :id, :origin, :target, :mat, 'M-700', 700, 700, 30, 0, 0, 400)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_MOVE_ID),
+                "origin": str(demo.SITE_SUZHOU),
+                "target": str(demo.SITE_SHANGHAI),
+                "mat": str(demo.MATERIAL_ID),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.journal
+                  (tenant_id, id, stock_id, external, delta, before_state, after_state, occurred_at)
+                VALUES (:t, :id, :stock, 'demo-journal-1', 900,
+                        :before_state, :after_state, :at)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_JOURNAL_ID),
+                "stock": str(demo.DEMO_STOCK_SUZHOU_ID),
+                "before_state": '{"good":0,"blocked":0,"reserved":0}',
+                "after_state": '{"good":900,"blocked":50,"reserved":100}',
+                "at": valid_from + timedelta(days=1),
+            },
+        )
         conn.commit()
 
 

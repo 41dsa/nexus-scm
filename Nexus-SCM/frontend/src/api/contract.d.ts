@@ -6228,6 +6228,17 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 最近库存流水，用于与快照核对 */
+            journals?: {
+                /** Format: uuid */
+                id: string;
+                external: string;
+                delta: string;
+                before_state: string;
+                after_state: string;
+                /** Format: date-time */
+                occurred_at: string;
+            }[];
         };
         InventoryRowPage: {
             /** @description 当前页数据 */

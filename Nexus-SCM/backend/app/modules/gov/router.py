@@ -9,6 +9,7 @@ from app.modules.gov.batches import router as batches_router
 from app.modules.gov.connectors import router as connectors_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
+from app.modules.gov.inventory import router as inventory_router
 from app.modules.gov.jobs import router as jobs_router
 from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
@@ -34,3 +35,4 @@ router.include_router(notifications_router)
 router.include_router(connectors_router)
 router.include_router(workspace_router)
 router.include_router(master_data_router)
+router.include_router(inventory_router)

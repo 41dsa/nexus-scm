@@ -35515,6 +35515,45 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "journals": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "最近库存流水，用于与快照核对",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "external": {
+                  "type": "string"
+                },
+                "delta": {
+                  "type": "string"
+                },
+                "before_state": {
+                  "type": "string"
+                },
+                "after_state": {
+                  "type": "string"
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "external",
+                "delta",
+                "before_state",
+                "after_state",
+                "occurred_at"
+              ]
+            }
           }
         },
         "additionalProperties": false,
