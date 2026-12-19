@@ -50,7 +50,7 @@ def open_batch(
         connector = context.session.execute(
             text(
                 """
-                SELECT id, org_id FROM gov.connector
+                SELECT id, org_id, state FROM gov.connector
                 WHERE tenant_id = :tenant AND id = :id
                 """
             ),
@@ -58,6 +58,8 @@ def open_batch(
         ).first()
         if connector is None or connector[1] != context.org_id:
             raise DomainError(404, "NOT_VISIBLE", "连接器不存在或不可见")
+        if connector[2] == "disabled":
+            raise DomainError(409, "CONFLICT", "连接器已停用，禁止启动同步")
 
         existing = (
             context.session.execute(

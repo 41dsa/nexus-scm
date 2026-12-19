@@ -54,6 +54,9 @@ const STYLES: Record<string, StatusStyle> = {
   delivered: { label: "已送达", color: "#147541", background: "#E3F4EC" },
   unread: { label: "未读", color: "#915000", background: "#FFF2D6" },
   read: { label: "已读", color: "#536479", background: "#EEF1F5" },
+  testing: { label: "待验证", color: "#915000", background: "#FFF2D6" },
+  enabled: { label: "已启用", color: "#147541", background: "#E3F4EC" },
+  error: { label: "连接异常", color: "#B42336", background: "#FBE6EA" },
 };
 
 const LABEL_ONLY: Record<string, string> = {

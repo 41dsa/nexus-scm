@@ -144,7 +144,7 @@ def _ingest_event(
         connector = context.session.execute(
             text(
                 """
-                SELECT id, org_id FROM gov.connector
+                SELECT id, org_id, state FROM gov.connector
                 WHERE tenant_id = :tenant AND id = :id
                 """
             ),
@@ -152,6 +152,8 @@ def _ingest_event(
         ).first()
         if connector is None or connector[1] != context.org_id:
             raise DomainError(404, "NOT_VISIBLE", "连接器不存在或不可见")
+        if connector[2] == "disabled":
+            raise DomainError(409, "CONFLICT", "连接器已停用，不能继续写入事件")
 
         checksum = _event_checksum(event_type, payload)
         existing_by_key = context.session.execute(

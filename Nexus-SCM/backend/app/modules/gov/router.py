@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from app.modules.gov.audits import router as audits_router
 from app.modules.gov.batches import router as batches_router
+from app.modules.gov.connectors import router as connectors_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
 from app.modules.gov.jobs import router as jobs_router
@@ -28,3 +29,4 @@ router.include_router(permissions_router)
 router.include_router(orgs_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)
+router.include_router(connectors_router)

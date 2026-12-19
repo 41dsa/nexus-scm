@@ -21240,12 +21240,65 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Accepted"
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "details": {
+                      "type": "object",
+                      "properties": {
+                        "accessible_objects": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "scope": {
+                          "type": "string"
+                        },
+                        "error_code": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "accessible_objects",
+                        "scope"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "job_id",
+                    "state",
+                    "trace",
+                    "details"
+                  ]
                 },
                 "example": {
                   "job_id": "00000000-0000-4000-8000-d697ea386942",
                   "state": "queued",
-                  "trace": "tr-001"
+                  "trace": "tr-001",
+                  "details": {
+                    "accessible_objects": [
+                      "purchase_orders",
+                      "inventory"
+                    ],
+                    "scope": "scope"
+                  }
                 }
               }
             }

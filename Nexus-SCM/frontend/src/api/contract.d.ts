@@ -18180,10 +18180,28 @@ export interface operations {
                      * @example {
                      *       "job_id": "00000000-0000-4000-8000-d697ea386942",
                      *       "state": "queued",
-                     *       "trace": "tr-001"
+                     *       "trace": "tr-001",
+                     *       "details": {
+                     *         "accessible_objects": [
+                     *           "purchase_orders",
+                     *           "inventory"
+                     *         ],
+                     *         "scope": "scope"
+                     *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["Accepted"];
+                    "application/json": {
+                        /** Format: uuid */
+                        job_id: string;
+                        /** @enum {string} */
+                        state: "queued";
+                        trace: string;
+                        details: {
+                            accessible_objects: string[];
+                            scope: string;
+                            error_code?: string;
+                        };
+                    };
                 };
             };
             400: components["responses"]["E400"];
