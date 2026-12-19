@@ -4931,6 +4931,17 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            org_id?: string;
+            owner_key?: string;
+            /** Format: date-time */
+            claimed_at?: string;
+            /** Format: date-time */
+            closed_at?: string;
+            conclusion?: string;
+            task_count?: number;
+            open_task_count?: number;
+            latest_task_state?: string;
         };
         RisksRowPage: {
             /** @description 当前页数据 */
@@ -4959,6 +4970,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            /** @description 当前组织可选负责人 */
+            owners?: components["schemas"]["RiskOwnerBrief"][];
         };
         RiskEvidenceCommentInput: {
             /** Format: uuid */
@@ -10021,6 +10034,11 @@ export interface components {
             /** Format: uuid */
             author_id: string;
         };
+        RiskOwnerBrief: {
+            /** Format: uuid */
+            id: string;
+            identity_key: string;
+        };
     };
     responses: {
         /** @description 参数格式错误 */
@@ -11526,6 +11544,8 @@ export interface operations {
                 level?: number;
                 /** @description sort */
                 sort?: string;
+                /** @description 按事件指纹、结论、负责人标识或事件号模糊匹配 */
+                keyword?: string;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

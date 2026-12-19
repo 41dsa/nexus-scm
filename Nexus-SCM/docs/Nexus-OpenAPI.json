@@ -3563,6 +3563,17 @@
               ]
             },
             "description": "sort"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "description": "按事件指纹、结论、负责人标识或事件号模糊匹配"
           }
         ],
         "security": [
@@ -32449,6 +32460,41 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "claimed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "task_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open_task_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latest_task_state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
           }
         },
         "additionalProperties": false,
@@ -32516,6 +32562,14 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "owners": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/RiskOwnerBrief"
+            },
+            "description": "当前组织可选负责人"
           }
         },
         "additionalProperties": false,
@@ -45478,6 +45532,25 @@
           "currency",
           "conclusion",
           "author_id"
+        ]
+      },
+      "RiskOwnerBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "identity_key"
         ]
       }
     },

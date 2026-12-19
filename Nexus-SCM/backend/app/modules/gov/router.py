@@ -22,6 +22,7 @@ from app.modules.gov.orders import router as orders_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.policies import router as policies_router
+from app.modules.gov.risks import router as risks_router
 from app.modules.gov.savings import router as savings_router
 from app.modules.gov.session import router as session_router
 from app.modules.gov.shipments import router as shipments_router
@@ -33,6 +34,7 @@ from app.modules.gov.workspace import router as workspace_router
 
 router = APIRouter()
 router.include_router(session_router)
+router.include_router(risks_router)
 router.include_router(savings_router)
 router.include_router(jobs_router)
 router.include_router(knowledge_router)

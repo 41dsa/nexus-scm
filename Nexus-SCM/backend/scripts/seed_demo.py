@@ -1610,6 +1610,154 @@ def seed_data(engine) -> None:
                 ),
                 {"t": str(demo.TENANT_ID), "id": voucher_id},
             )
+        # P11 事件中心演示：不同等级/状态/负责人事件与协同任务（模拟数据，可重复执行重置）
+        risk_demo_rows = [
+            (
+                str(demo.DEMO_RISK_ID),
+                str(demo.ORG_HUADONG),
+                str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                "demo-risk-fingerprint",
+                2,
+                valid_from + timedelta(days=1),
+                None,
+                None,
+                "open",
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-000000000062",
+                str(demo.ORG_HUADONG),
+                str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                "demo-false-positive-closed",
+                1,
+                now - timedelta(days=3),
+                now - timedelta(days=3),
+                now - timedelta(days=2),
+                "closed",
+                "误报：供应商确认未停线",
+            ),
+            (
+                "00000000-0000-0000-0000-000000000063",
+                str(demo.ORG_HUADONG),
+                str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "demo-stock-shortage",
+                3,
+                now - timedelta(days=1),
+                now - timedelta(days=1) + timedelta(hours=1),
+                None,
+                "active",
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-000000000064",
+                str(demo.ORG_HUADONG),
+                None,
+                "demo-port-strike",
+                4,
+                now - timedelta(hours=2),
+                None,
+                None,
+                "open",
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-000000000067",
+                str(demo.ORG_HUABEI),
+                None,
+                "demo-other-org-risk",
+                4,
+                now - timedelta(days=1),
+                None,
+                None,
+                "open",
+                None,
+            ),
+        ]
+        for (
+            risk_id,
+            org_id,
+            owner_id,
+            fingerprint,
+            level,
+            detected_at,
+            claimed_at,
+            closed_at,
+            state,
+            conclusion,
+        ) in risk_demo_rows:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.risk
+                      (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at,
+                       claimed_at, closed_at, state, conclusion)
+                    VALUES (:t, :id, :org, :owner, :fp, :level, :detected,
+                            :claimed, :closed, :state, :conclusion)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, owner_id = EXCLUDED.owner_id,
+                        fingerprint = EXCLUDED.fingerprint, level = EXCLUDED.level,
+                        detected_at = EXCLUDED.detected_at, claimed_at = EXCLUDED.claimed_at,
+                        closed_at = EXCLUDED.closed_at, state = EXCLUDED.state,
+                        conclusion = EXCLUDED.conclusion
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": risk_id,
+                    "org": org_id,
+                    "owner": owner_id,
+                    "fp": fingerprint,
+                    "level": level,
+                    "detected": detected_at,
+                    "claimed": claimed_at,
+                    "closed": closed_at,
+                    "state": state,
+                    "conclusion": conclusion,
+                },
+            )
+        task_demo_rows = [
+            (
+                str(demo.DEMO_TASK_ID),
+                str(demo.DEMO_RISK_ID),
+                str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                now + timedelta(days=2),
+                "open",
+            ),
+            (
+                "00000000-0000-0000-0000-000000000065",
+                "00000000-0000-0000-0000-000000000062",
+                str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                now - timedelta(days=3),
+                "closed",
+            ),
+            (
+                "00000000-0000-0000-0000-000000000066",
+                "00000000-0000-0000-0000-000000000063",
+                str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                now + timedelta(days=1),
+                "open",
+            ),
+        ]
+        for task_id, risk_id, owner_id, due_at, state in task_demo_rows:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.task (tenant_id, id, risk_id, owner_id, due_at, state)
+                    VALUES (:t, :id, :risk, :owner, :due, :state)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET risk_id = EXCLUDED.risk_id, owner_id = EXCLUDED.owner_id,
+                        due_at = EXCLUDED.due_at, state = EXCLUDED.state
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": task_id,
+                    "risk": risk_id,
+                    "owner": owner_id,
+                    "due": due_at,
+                    "state": state,
+                },
+            )
         conn.commit()
 
 
