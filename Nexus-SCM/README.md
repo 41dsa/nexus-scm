@@ -10,7 +10,8 @@
 | `frontend/` | 前端工程（React 19 / Vite 8 / TypeScript 5.9 / Ant Design 6） |
 | `backend/` | 后端工程（Python 3.12 / FastAPI / SQLAlchemy 2.0 / Alembic） |
 | `backend/app/modules/` | 业务模块：buy 供应采购、plan 供需计划、logi 仓运、risk 协作、decide 审批执行、fin 价值、ai 智能分析、gov 治理 |
-| `backend/migrations/` | Alembic 迁移脚本 |
+| `backend/migrations/` | Alembic 迁移脚本（`sql/0001_initial.sql` 与设计基线逐行等价） |
+| `backend/scripts/` | `bootstrap_roles.sql` 实例级角色、`init_db.sh` 空库初始化 |
 | `scripts/` | 契约校验等工程脚本 |
 | `.github/workflows/ci.yml` | 契约、后端、前端三条流水线 |
 
@@ -24,10 +25,17 @@ cp .env.example .env
 docker compose up --build
 ```
 
+首次使用需初始化数据库（隔离空库）：
+
+```bash
+cd Nexus-SCM/backend
+./scripts/init_db.sh
+```
+
 - 前端：http://localhost:5173
 - 后端：http://localhost:8000/api/health
 - 接口文档：http://localhost:8000/api/docs
-- PostgreSQL：localhost:5433，库 `nexus_scm`，账号 `nexus/nexus`
+- PostgreSQL：localhost:55433，库 `nexus_scm`，账号 `nexus/nexus`
 - Valkey：localhost:6380；RabbitMQ：localhost:5680；对象存储：localhost:9000（控制台 9001）
 
 ### 方式二：本机进程
@@ -57,7 +65,8 @@ uv run uvicorn app.main:app --reload --port 8000
 | frontend | `npm run verify:api` | 校验提交的生成物与契约一致 |
 | frontend | `npm run verify:contract` | 校验契约与数据库基线一致 |
 | backend | `uv run ruff check .` | 代码规范检查 |
-| backend | `uv run pytest` | 单元测试与契约回归 |
+| backend | `uv run pytest` | 单元测试、契约回归、数据库约束与跨租户反例（需 PostgreSQL） |
+| backend | `./scripts/init_db.sh` | 在隔离空库上建角色并执行迁移 |
 | 根目录 | `python3 task.py --check --next` | 结构核对与下一项可执行任务 |
 | 根目录 | `python3 scripts/validate_contract.py` | 201 操作 / 88 表 / 345 需求交叉校验 |
 

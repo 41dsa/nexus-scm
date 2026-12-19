@@ -10,7 +10,7 @@ services:
       # 保持与 baseline 一致，避免不同排序规则导致索引行为差异
       POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
     ports:
-      - "5433:5432"
+      - "55433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

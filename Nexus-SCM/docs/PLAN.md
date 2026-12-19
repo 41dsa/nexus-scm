@@ -13,7 +13,7 @@
 ## 共享能力
 
 - [x] **F01** 工程与契约流水线 | - | TECH GAPS | 创建前后端骨架、锁文件和 CI。生成类型并校验 201 个操作，干净安装后类型检查、构建和测试可重复。
-- [ ] **F02** 数据库迁移与隔离库 | F01 | GAPS DOM-12 | 导入等效初始迁移，88 表与租户策略齐全。空库升级、回滚测试和跨租户反例通过。
+- [x] **F02** 数据库迁移与隔离库 | F01 | GAPS DOM-12 | 导入等效初始迁移，88 表与租户策略齐全。空库升级、回滚测试和跨租户反例通过。
 - [ ] **F03** 企业身份与审计 | F02 | BR-01 NFR-04 | 实现 OIDC 适配、GET /session、租户事务、岗位与字段交集。两租户互不可见，拒绝审计独立落库。
 - [ ] **F04** 写入、投递与后台任务 | F03 | GAPS API | 实现幂等登记、outbox、inbox、任务租约、查询和取消。并发重投只产生一笔有效结果，断线查原任务。
 - [ ] **F05** 前端框架与共享组件 | F01 | NFR-06 | 接入主题、导航、列表、抽屉、错误处理和授权请求客户端。提交三种宽度截图及键盘测试。
@@ -125,6 +125,7 @@
 
 | 任务 | 日期及执行人 | 变更与提交 | 环境与脱敏样本 | 实际命令、结果与证据位置 | 缺陷及剩余风险 |
 |---|---|---|---|---|---|
+| F02 | 2026-12-20 · Claude Code | 新增 `backend/migrations/`（Alembic env + `versions/0001_initial.py` + `sql/0001_initial.sql`）、`backend/scripts/bootstrap_roles.sql` 与 `init_db.sh`、`backend/tests/{conftest,test_migration_parity,test_migration_upgrade_downgrade,test_tenant_isolation,test_database_constraints}.py`；CI 后端作业接入 PostgreSQL 17 服务；数据库端口由 5433 改为 55433（宿主 5433 已被占用） | Docker PostgreSQL 17.6-alpine（`--locale=C`），实例级角色 `nexus_app`/`nexus_readonly`（NOBYPASSRLS），测试库 `nexus_scm_test_*` 用后即删；无真实企业数据 | `uv run pytest` → 35 用例通过：迁移 DDL 与设计基线逐行等价、88 表全部 FORCE RLS 且各有 tenant_boundary 策略、101 触发器与 9 函数齐全、外键均含 tenant_id、空库升级与重复升级幂等、回滚后模式与函数清空、应用账号不随库回滚删除；租户反例：A 读不到 B、跨租户写入被拒、改租户被拒、越权删除无效、未设租户时零可见行；约束反例：自批被拒、无审批不得发动作、未投票不得批准、幂等同键冲突、审计只增不改、拒绝无理由被拒、身份列不可改、超收与回执改写被拒、空快照不得封存、未封存不得发布；`docs/Nexus-Checks.sql` 在迁移产物上通过；`uv run ruff check .` 通过；`alembic upgrade head` 在 nexus_scm 库成功建 88 表 | 角色为实例级对象，已从迁移移到 `bootstrap_roles.sql`，迁移只按库授权；未做真实并发连接压测（属 Q01）；基线 SQL 与迁移一致性靠逐行比对保证，后续改基线须同步更新迁移 SQL |
 | F01 | 2026-12-20 · Claude Code | 新增 `frontend/`（React 19.3.1 + Vite 8.4.4 + TS 5.9.3 + AntD 6.7.4 + React Router 7.18.8 + TanStack Query 5.108.9 + openapi-fetch 0.17.0）、`backend/`（Python 3.12.13 + FastAPI 0.168.3 + SQLAlchemy 2.0.59 + Alembic 1.20.1 + psycopg 3.3.10）、`scripts/validate_contract.py`、`.github/workflows/ci.yml`、`docker-compose.yml` 与两个 Dockerfile、`.env.example`、`README.md`；生成 `frontend/src/api/contract.d.ts`（201 操作） | macOS 14 arm64，Node 24.24.0、npm 11.21.3、Python 3.12.13、uv 0.13.5、Docker 29.6.1；无真实企业数据，仅使用 `docs/Nexus-OpenAPI.json` 与 `docs/Nexus-SCM.sql` 设计件 | `python3 scripts/validate_contract.py` → 201 操作、88 表、345 需求、345 测试、200 权限点；`python3 task.py --check` → 94 任务结构通过；`npm ci && npm run typecheck` → 无错误；`npm run lint` → 无告警；`npm test` → 3 文件 9 用例通过；`npm run build` → 通过，434.32 kB / gzip 143.12 kB；`npm run verify:api` → 重新生成后与提交物零差异；`uv sync --frozen && uv run ruff check .` → 无告警；`uv run pytest` → 5 用例通过；`docker compose config` → 通过 | 尚未接入企业 OIDC、PostgreSQL 实例与模型网关，已在 F03/F06/F09 记录；Alembic 迁移目录已建但初始迁移属 F02；`contract.d.ts` 为生成物，CI 重新生成比对差异 |
 
 完成一个任务时追加一行。失败、阻塞或模拟验证须明确标记。只有达到对应验收条件后，才将 PLAN.md 的任务改为 [x] 并运行 python3 task.py --check。交接前核对工作区，未经授权禁止生产发布。

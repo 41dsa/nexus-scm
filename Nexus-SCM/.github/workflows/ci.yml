@@ -25,6 +25,23 @@ jobs:
   backend:
     name: 后端
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+          POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus -d postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NEXUS_TEST_ADMIN_URL: postgresql+psycopg://nexus:nexus@127.0.0.1:55433/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -32,12 +49,12 @@ jobs:
           version: "0.13.5"
           enable-cache: true
       - name: 安装依赖
-        run: uv sync --frozen --all-extras --all-groups
+        run: uv sync --frozen --all-groups
         working-directory: Nexus-SCM/backend
       - name: 静态检查
         run: uv run ruff check .
         working-directory: Nexus-SCM/backend
-      - name: 单元测试
+      - name: 单元测试与数据库约束测试
         run: uv run pytest
         working-directory: Nexus-SCM/backend
 

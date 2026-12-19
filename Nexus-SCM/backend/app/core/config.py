@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NEXUS_", env_file=".env", extra="ignore")
 
     env: str = "local"
-    database_url: str = "postgresql+psycopg://nexus:nexus@127.0.0.1:5432/nexus_scm"
+    database_url: str = "postgresql+psycopg://nexus:nexus@127.0.0.1:55433/nexus_scm"
     redis_url: str = "redis://127.0.0.1:6379/0"
     trace_header: str = "X-Trace-Id"
     cors_origins: list[str] = []
