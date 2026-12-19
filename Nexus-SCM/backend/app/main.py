@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.modules.gov.router import router as gov_router
 
 
 def create_app() -> FastAPI:
@@ -46,6 +47,8 @@ def create_app() -> FastAPI:
     @app.get("/api/health", include_in_schema=False)
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    app.include_router(gov_router, prefix="/api")
 
     return app
 

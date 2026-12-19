@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 2（F01、F02） |
-| 进行中 | 无（F02 已完成，待提交后进入 F03） |
-| 下一项 | F03 企业身份与审计 |
+| 已完成 | 3（F01、F02、F03） |
+| 进行中 | 无（F03 已完成，待提交后进入 F04 或 F05） |
+| 下一项 | F04 写入、投递与后台任务（并行可做 F05 前端框架与共享组件） |
 
 ## 已完成任务
 
@@ -17,6 +17,7 @@
 |---|---|---|
 | F01 | 工程与契约流水线 | 前后端骨架、两份锁文件、CI 三条流水线、契约校验脚本、201 个操作类型生成与校验、Docker Compose 本地环境 |
 | F02 | 数据库迁移与隔离库 | Alembic 初始迁移（88 表 + 租户行策略 + 101 触发器 + 9 函数）、实例级角色脚本、空库升级与回滚测试、跨租户反例、约束反例 |
+| F03 | 企业身份与审计 | OIDC 适配与模拟提供方、GET /session、逐请求租户事务、岗位动作并集/字段交集、代理窗口、停用与撤权即时生效、拒绝审计独立落库、审计表权限收紧迁移 0002、隔离库初始化与演示数据脚本 |
 
 ## 正在执行的任务
 
@@ -24,22 +25,24 @@
 
 ## 下一项任务
 
-**F03 企业身份与审计**（依赖 F02，已就绪）
+**F04 写入、投递与后台任务**（依赖 F03，已就绪；可与 F05 并行）
 
-验收要点：实现 OIDC 适配、GET /session、租户事务、岗位与字段交集。两租户互不可见，拒绝审计独立落库。
+验收要点：实现幂等登记、outbox、inbox、任务租约、查询和取消。并发重投只产生一笔有效结果，断线查原任务。
 
 建议步骤：
 
-1. 先看 `python3 task.py F03` 的 DOM-12 要求与 `docs/REVIEW.md` 的身份条。
-2. 建 `app/modules/gov/identity.py`：OIDC 令牌校验适配（真实 JWKS + 本地模拟提供方）、`GET /session` 返回 person_id / org_ids / permissions / trace。
-3. 建 `app/core/tenant.py`：每请求独立事务，`SET LOCAL app.tenant_id`，租户从令牌解析，不信任前端。
-4. 建 `app/core/audit.py`：审计与业务同事务落库，拒绝的操作也留痕。
-5. 补 pytest：两租户互不可见、停用人员下一次请求即被拒、撤权后立即失效、拒绝也留痕。
+1. `python3 task.py F04` + `python3 docs/AI开发/extract.py --table gov.request_record` 等按需读取。
+2. `gov.request_record` 唯一键（tenant_id, org_id, principal, operation, request_key）已存在；实现写操作幂等：先鉴权再比正文摘要；同键异文 409；同键同文回原结果（结果仅存引用，不长期存大正文）。
+3. outbox/inbox 与业务同事务；消费端 inbox 去重；任务租约与 gov.job 状态机；断线后 GET /jobs/{job_id} 查询与 POST /jobs/cancel 取消。
+4. pytest 覆盖：100 次并发占用只成功一次、10 次同意图重试只产生一笔有效结果、同键异文 409、任务租约超时恢复；实库并发测试。
 
 关键前置事实：
 
-- 行策略对超级用户不生效，应用账号 `nexus_app` 是 NOBYPASSRLS 的受限角色（`backend/scripts/bootstrap_roles.sql`）。
-- 迁移 DDL 与 `docs/Nexus-SCM.sql` 逐行等价，改基线必须同步改 `backend/migrations/sql/0001_initial.sql`，否则 parity 测试会失败。
+- 租户上下文：`request_session(tenant_id)` + `set_config('app.tenant_id', ..., true)`；行策略依赖受限应用账号 `nexus_app`。
+- 身份与权限依赖：`app.core.deps.request_context`、`current_scope`、`require_permission(action)`；拒绝时用 `audit_denied` 独立落库。
+- 应用运行账号是 `nexus_app`（NOBYPASSRLS）；管理账号仅用于迁移与初始化。
+- 迁移文件 `backend/migrations/versions/0001_initial.py`、`0002_audit_privileges.py`；新迁移用 Alembic 追加并测试可回滚。
+- 演示账号与令牌：`seed_demo.py`、`dev_token.py`；本地 OIDC 模拟 `NEXUS_OIDC_DEV_MODE=true`。
 
 ## 已通过的测试
 
@@ -53,8 +56,9 @@
 | `frontend: npm run build` | 通过，产物 434.32 kB（gzip 143.12 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，35 个用例（含 88 表迁移、空库升级、回滚、跨租户反例、约束反例） |
-| `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本 `0001_initial` |
+| `backend: uv run pytest` | 通过，58 个用例（F02 35 例 + F03 身份审计 23 例） |
+| `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
+| 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
 | `docker compose config` | 通过 |
 
@@ -62,7 +66,7 @@
 
 | 编号 | 问题 | 处理 |
 |---|---|---|
-| O-01 | 企业 OIDC 身份提供方无接入凭据 | F03 先实现适配接口与本地模拟提供方，真实凭据到位后替换 |
+| O-01 | 企业 OIDC 身份提供方无接入凭据 | F03 已实现 `OidcProvider`（JWKS + RS256/ES256 校验）与本地模拟提供方；配置 `NEXUS_OIDC_ISSUER`/`NEXUS_OIDC_JWKS_URL` 并关闭 `NEXUS_OIDC_DEV_MODE` 即切换真实提供方 |
 | O-02 | ERP/WMS/MES/TMS 无真实连接条件 | F06 实现标准连接器与可替换模拟服务 |
 | O-03 | 模型网关无企业推理服务地址 | F09 实现 ModelProvider 接口与模拟提供方，保留降级路径 |
 | O-04 | 本机无 PostgreSQL，PostgreSQL 17 通过 Docker 提供 | 已起容器；宿主端口 5433 被其他项目占用，本项目改用 55433 |

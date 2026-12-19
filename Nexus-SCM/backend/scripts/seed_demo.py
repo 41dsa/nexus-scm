@@ -1,0 +1,185 @@
+"""写入本地演示数据。
+
+只用于隔离的本地库。脚本拒绝在未显式确认时写入非测试库。
+数据全部为模拟数据，不含任何真实企业信息。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
+
+from sqlalchemy import text
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.core.tenant import create_db_engine  # noqa: E402
+from app.modules.gov import seed as demo  # noqa: E402
+
+ALLOWED_DB_MARKERS = ("nexus_scm_test", "nexus_scm", "nexus_scm_demo")
+
+
+def _assert_safe_database(database_url: str) -> str:
+    name = database_url.rsplit("/", 1)[-1].split("?", 1)[0]
+    if not any(marker in name for marker in ALLOWED_DB_MARKERS):
+        raise SystemExit(
+            f"拒绝写入数据库 {name}：只允许 {ALLOWED_DB_MARKERS} 之一。"
+            " 如需其他库请显式设置 NEXUS_ALLOW_SEED=1。"
+        )
+    if name == "nexus_scm" and os.environ.get("NEXUS_ALLOW_SEED") != "1":
+        raise SystemExit(
+            f"数据库 {name} 是业务库名，需显式设置 NEXUS_ALLOW_SEED=1 才能写入。"
+        )
+    return name
+
+
+def seed_data(engine) -> None:
+    """写入演示用组织、人员、授权与基础业务对象。"""
+    now = datetime.now(UTC)
+    valid_from = now - timedelta(days=30)
+
+    with engine.connect() as conn:
+        conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": str(demo.TENANT_ID)})
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.org (tenant_id, id, legal_no, code, zone, valid_from)
+                VALUES (:t, :id, '91310000DEMO0001', 'ROOT', 'Asia/Shanghai', :vf)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": str(demo.ORG_ROOT), "vf": valid_from},
+        )
+        for org_id, legal_no, code, parent in (
+            (demo.ORG_HUADONG, "91310000DEMO0002", "EAST-CN", demo.ORG_ROOT),
+            (demo.ORG_HUABEI, "91310000DEMO0003", "NORTH-CN", demo.ORG_ROOT),
+            (demo.ORG_SHANGHAI, "91310000DEMO0004", "SH-WH", demo.ORG_HUADONG),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.org (tenant_id, id, parent_id, legal_no, code, zone, valid_from)
+                    VALUES (:t, :id, :parent, :legal, :code, 'Asia/Shanghai', :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(org_id),
+                    "parent": str(parent),
+                    "legal": legal_no,
+                    "code": code,
+                    "vf": valid_from,
+                },
+            )
+
+        for account in demo.DEMO_ACCOUNTS:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.person (tenant_id, id, identity_key, state, valid_from)
+                    VALUES (:t, :id, :key, :state, :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(account.person_id),
+                    "key": account.identity_key,
+                    "state": account.state,
+                    "vf": valid_from,
+                },
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.role_grant
+                      (tenant_id, id, person_id, org_id, role_code, actions, fields, valid_from)
+                    VALUES (:t, :id, :person, :org, :role, CAST(:actions AS jsonb), CAST(:fields AS jsonb), :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(_grant_id(account)),
+                    "person": str(account.person_id),
+                    "org": str(account.org_id),
+                    "role": account.role_code,
+                    "actions": json.dumps(list(account.actions)),
+                    "fields": json.dumps(list(account.fields)),
+                    "vf": valid_from,
+                },
+            )
+
+        conn.execute(
+            text(
+                """
+                INSERT INTO plan.material (tenant_id, id, code, uom, family, valid_from)
+                VALUES (:t, :id, 'MCU-3201', 'EA', 'chip', :vf)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": str(demo.MATERIAL_ID), "vf": valid_from},
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.supplier (tenant_id, id, org_id, legal_no, name, state, valid_from)
+                VALUES (:t, :id, :org, '91310000SUP0001', '模拟电子元件供应商', 'active', :vf)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.SUPPLIER_ID),
+                "org": str(demo.ORG_HUADONG),
+                "vf": valid_from,
+            },
+        )
+        for site_id, code, org_id in (
+            (demo.SITE_SUZHOU, "WH-SUZHOU", demo.ORG_HUADONG),
+            (demo.SITE_SHANGHAI, "WH-SHANGHAI", demo.ORG_SHANGHAI),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.site (tenant_id, id, org_id, code, kind, zone, calendar)
+                    VALUES (:t, :id, :org, :code, 'WH', 'Asia/Shanghai', 'D')
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(site_id),
+                    "org": str(org_id),
+                    "code": code,
+                },
+            )
+        conn.commit()
+
+
+def _grant_id(account: demo.DemoAccount):
+    return uuid5(NAMESPACE_URL, f"nexus-grant:{account.identity_key}")
+
+
+def main() -> int:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    database_url = os.environ.get("NEXUS_DATABASE_URL", settings.database_url)
+    name = _assert_safe_database(database_url)
+    engine = create_db_engine(database_url)
+    try:
+        seed_data(engine)
+    finally:
+        engine.dispose()
+    print(f"演示数据已写入 {name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

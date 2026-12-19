@@ -1,0 +1,205 @@
+"""本地演示用的模拟身份与授权数据。
+
+只在本地开发与自动化测试中使用，不接触真实企业目录。
+生产环境的账号由企业身份提供方与权限岗建立。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+# 固定 UUID，保证本地演示与自动化测试可复现。
+TENANT_ID = UUID("00000000-0000-0000-0000-000000000001")
+OTHER_TENANT_ID = UUID("00000000-0000-0000-0000-000000000002")
+
+ORG_ROOT = UUID("00000000-0000-0000-0000-000000000010")
+ORG_HUADONG = UUID("00000000-0000-0000-0000-000000000011")
+ORG_HUABEI = UUID("00000000-0000-0000-0000-000000000012")
+ORG_SHANGHAI = UUID("00000000-0000-0000-0000-000000000013")
+
+PERSON_DIRECTOR = UUID("00000000-0000-0000-0000-000000000020")
+PERSON_BUYER = UUID("00000000-0000-0000-0000-000000000021")
+PERSON_PLANNER = UUID("00000000-0000-0000-0000-000000000022")
+PERSON_FINANCE = UUID("00000000-0000-0000-0000-000000000023")
+PERSON_ADMIN = UUID("00000000-0000-0000-0000-000000000024")
+
+SUPPLIER_ID = UUID("00000000-0000-0000-0000-000000000030")
+MATERIAL_ID = UUID("00000000-0000-0000-0000-000000000031")
+SITE_SUZHOU = UUID("00000000-0000-0000-0000-000000000040")
+SITE_SHANGHAI = UUID("00000000-0000-0000-0000-000000000041")
+
+
+@dataclass(frozen=True)
+class DemoAccount:
+    """一个演示账号。"""
+
+    key: str
+    display_name: str
+    person_id: UUID
+    identity_key: str
+    org_ids: tuple[UUID, ...]
+    role_code: str
+    actions: tuple[str, ...]
+    fields: tuple[str, ...]
+    state: str = "active"
+
+    @property
+    def org_id(self) -> UUID:
+        return self.org_ids[0]
+
+
+# 岗位与权限模型与 docs/Nexus-SCM.html 的角色一致：
+# 供应链总监、采购经理、计划员、财务经理、系统管理员。
+DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
+    DemoAccount(
+        key="director",
+        display_name="供应链总监",
+        person_id=PERSON_DIRECTOR,
+        identity_key="demo-director",
+        org_ids=(ORG_HUADONG,),
+        role_code="supply_chain_director",
+        actions=("*.*",),
+        fields=("*",),
+    ),
+    DemoAccount(
+        key="buyer",
+        display_name="采购经理",
+        person_id=PERSON_BUYER,
+        identity_key="demo-buyer",
+        org_ids=(ORG_HUADONG,),
+        role_code="purchase_manager",
+        actions=(
+            "supplier.read",
+            "supplier.register",
+            "supplier-profile.read",
+            "supplier-profile.remedy",
+            "scores.read",
+            "scores.calculate",
+            "scores.weights",
+            "supplier-performance.read",
+            "tiers.read",
+            "tiers.document",
+            "orders.read",
+            "order-history.read",
+            "purchase-lines.read",
+            "purchase-lines.expedite",
+            "purchase-lines.reply",
+            "commitments.read",
+            "commitments.revise",
+            "shortages.read",
+            "shortages.allocate",
+            "shortages.transfer",
+            "session.read",
+            "tasks.read",
+            "tasks.claim",
+            "tasks.transfer",
+            "tasks.complete",
+            "risks.read",
+            "risks.assign",
+            "risks.export",
+            "notifications.read",
+            "notifications.subscribe",
+            "dashboard.read",
+            "workspace.read",
+            "workspace.save-view",
+        ),
+        fields=("amount", "cost", "price", "quantity", "due_at", "*"),
+    ),
+    DemoAccount(
+        key="planner",
+        display_name="计划员",
+        person_id=PERSON_PLANNER,
+        identity_key="demo-planner",
+        org_ids=(ORG_HUADONG,),
+        role_code="planner",
+        actions=(
+            "forecast.read",
+            "forecast.predict",
+            "forecast.adjust",
+            "forecast.backtest",
+            "replenishments.read",
+            "replenishments.calculate",
+            "replenishments.submit",
+            "inventory.read",
+            "inventory-health.read",
+            "shortages.read",
+            "shortages.allocate",
+            "session.read",
+            "tasks.read",
+            "tasks.claim",
+            "tasks.complete",
+            "dashboard.read",
+        ),
+        fields=("quantity", "due_at", "shortage", "*"),
+    ),
+    DemoAccount(
+        key="finance",
+        display_name="财务经理",
+        person_id=PERSON_FINANCE,
+        identity_key="demo-finance",
+        org_ids=(ORG_HUADONG,),
+        role_code="finance_manager",
+        actions=(
+            "vouchers.read",
+            "benefits.read",
+            "shares.read",
+            "approvals.read",
+            "approvals.submit",
+            "approvals.vote",
+            "session.read",
+            "tasks.read",
+            "tasks.claim",
+            "dashboard.read",
+        ),
+        fields=("amount", "cost", "budget", "gross", "hours", "currency", "*"),
+    ),
+    DemoAccount(
+        key="admin",
+        display_name="系统管理员",
+        person_id=PERSON_ADMIN,
+        identity_key="demo-admin",
+        org_ids=(ORG_HUADONG,),
+        role_code="system_admin",
+        actions=(
+            "users.read",
+            "users.sync",
+            "users.transfer",
+            "users.disable",
+            "users.handover",
+            "permissions.read",
+            "permissions.grant",
+            "permissions.preview",
+            "permissions.revoke",
+            "organizations.read",
+            "organizations.create",
+            "organizations.preview",
+            "organizations.move",
+            "organizations.close",
+            "audits.read",
+            "audits.export",
+            "approval-routes.read",
+            "approval-routes.configure",
+            "approval-routes.preview",
+            "approval-routes.delegate",
+            "approval-routes.reroute",
+            "jobs.read",
+            "jobs.cancel",
+            "files.create",
+            "files.complete",
+            "files.download",
+            "session.read",
+            "tasks.read",
+        ),
+        fields=("*",),
+    ),
+)
+
+ACCOUNTS_BY_KEY = {account.key: account for account in DEMO_ACCOUNTS}
+
+
+def grant_window() -> tuple[datetime, datetime | None]:
+    """演示授权的有效期：从现在往前一天开始，长期有效。"""
+    now = datetime.now(UTC)
+    return now - timedelta(days=1), None

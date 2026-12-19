@@ -64,11 +64,16 @@ services:
     build:
       context: ./backend
     environment:
-      NEXUS_DATABASE_URL: postgresql+psycopg://nexus:nexus@postgres:5432/nexus_scm
+      NEXUS_DATABASE_URL: postgresql+psycopg://nexus_app:nexus_app_local_dev@postgres:5432/nexus_scm
+      NEXUS_MIGRATION_DATABASE_URL: postgresql+psycopg://nexus:nexus@postgres:5432/nexus_scm
+      NEXUS_ADMIN_DATABASE_URL: postgresql+psycopg://nexus:nexus@postgres:5432/postgres
+      NEXUS_APP_PASSWORD: nexus_app_local_dev
+      NEXUS_INIT_IDEMPOTENT: "1"
+      NEXUS_OIDC_DEV_MODE: "true"
       NEXUS_REDIS_URL: redis://valkey:6379/0
       NEXUS_OBJECT_STORE_ENDPOINT: http://objectstore:9000
       NEXUS_ENV: local
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["sh", "-c", "python scripts/init_db.py && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     ports:
       - "8000:8000"
     depends_on:

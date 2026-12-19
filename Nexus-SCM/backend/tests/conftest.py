@@ -102,6 +102,35 @@ def tenant(app_database: Engine) -> Iterator[uuid.UUID]:
         yield tenant_id
 
 
+@pytest.fixture(scope="session")
+def api_runtime(app_database: Engine) -> Iterator[None]:
+    """把应用的运行配置指向隔离测试库，并启用本地模拟身份提供方。"""
+    from app.core.config import get_settings
+    from app.core.identity import reset_identity_provider
+    from app.core.tenant import reset_engine
+
+    previous = {
+        "NEXUS_DATABASE_URL": os.environ.get("NEXUS_DATABASE_URL"),
+        "NEXUS_OIDC_DEV_MODE": os.environ.get("NEXUS_OIDC_DEV_MODE"),
+    }
+    os.environ["NEXUS_DATABASE_URL"] = app_database.url.render_as_string(hide_password=False)
+    os.environ["NEXUS_OIDC_DEV_MODE"] = "true"
+    get_settings.cache_clear()
+    reset_identity_provider()
+    reset_engine()
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        get_settings.cache_clear()
+        reset_identity_provider()
+        reset_engine()
+
+
 def run_sql_file(engine: Engine, relative_path: str) -> None:
     """执行仓库中的 SQL 脚本（用于校验脚本）。
 

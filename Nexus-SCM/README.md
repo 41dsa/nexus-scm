@@ -74,6 +74,39 @@ uv run uvicorn app.main:app --reload --port 8000
 
 `docs/Nexus-OpenAPI.json` 是设计契约的唯一来源。`frontend/src/api/contract.d.ts` 由该契约生成，**禁止手改**；CI 会重新生成并比对差异。后端实现必须逐字段对照契约的方法、路径、必填参数、错误响应与权限点。
 
+## 本地模拟身份与测试账号
+
+本地开发使用 `NEXUS_OIDC_DEV_MODE=true` 启用模拟身份提供方；生产必须关闭并配置企业 OIDC（`NEXUS_OIDC_ISSUER`、`NEXUS_OIDC_JWKS_URL`）。
+
+先写入演示数据（全部为模拟数据）：
+
+```bash
+cd Nexus-SCM/backend
+NEXUS_DATABASE_URL="postgresql+psycopg://nexus:nexus@127.0.0.1:55433/nexus_scm" \
+  NEXUS_ALLOW_SEED=1 uv run python scripts/seed_demo.py
+```
+
+签发本地令牌：
+
+```bash
+uv run python scripts/dev_token.py director   # director / buyer / planner / finance / admin
+```
+
+| 账号 | 角色 | 授权组织 | 说明 |
+|---|---|---|---|
+| `director` | 供应链总监 | 华东工厂 | 全模块通配授权 |
+| `buyer` | 采购经理 | 华东工厂 | 采购、订单、风险与待办 |
+| `planner` | 计划员 | 华东工厂 | 预测、补货、库存与缺料 |
+| `finance` | 财务经理 | 华东工厂 | 凭证、收益与审批投票 |
+| `admin` | 系统管理员 | 华东工厂 | 用户、权限、组织、审计与流程配置 |
+
+调用示例：
+
+```bash
+curl -H "Authorization: Bearer <token>" -H "X-Org-Id: 00000000-0000-0000-0000-000000000011" \
+  http://127.0.0.1:8000/api/session
+```
+
 ## 安全底线
 
 - 服务端逐请求校验租户、组织、动作与字段；行策略只管租户隔离。

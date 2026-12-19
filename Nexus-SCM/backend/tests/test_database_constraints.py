@@ -290,7 +290,9 @@ def test_append_only_table_rejects_update(app_database: Engine) -> None:
                 text("UPDATE gov.audit SET decision = 'deny' WHERE tenant_id = :t"),
                 {"t": str(tenant_id)},
             )
-        assert "append only" in str(excinfo.value)
+        message = str(excinfo.value).lower()
+        # 应用账号无 UPDATE 权限；即便有权限，只增触发器也会拒绝。
+        assert "permission denied" in message or "append only" in message
 
 
 def test_audit_rejects_deny_without_reason(app_database: Engine) -> None:
