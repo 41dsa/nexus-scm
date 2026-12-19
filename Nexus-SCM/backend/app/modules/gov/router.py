@@ -16,6 +16,7 @@ from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.session import router as session_router
 from app.modules.gov.tasks import router as tasks_router
 from app.modules.gov.users import router as users_router
+from app.modules.gov.workspace import router as workspace_router
 
 router = APIRouter()
 router.include_router(session_router)
@@ -30,3 +31,4 @@ router.include_router(orgs_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)
 router.include_router(connectors_router)
+router.include_router(workspace_router)

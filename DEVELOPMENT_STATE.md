@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 13（F01、F02、F03、F04、F05、F06、P03、P04、P54、P59、P60、P61、P63） |
-| 进行中 | 无（P54 已完成，待提交后进入下一项） |
-| 下一项 | F07 审批与外部动作内核（或 F08/F09/P01/P24/P34 等可开始项） |
+| 已完成 | 14（F01、F02、F03、F04、F05、F06、P01、P03、P04、P54、P59、P60、P61、P63） |
+| 进行中 | 无（P01 已完成，待提交后进入下一项） |
+| 下一项 | F07 审批与外部动作内核（或 F08/F09/P24/P34/P55/P56 等可开始项） |
 
 ## 已完成任务
 
@@ -28,6 +28,7 @@
 | P03 | 智能工作台 / 待办中心 | GET /tasks 筛选/游标/逾期升级通知、/tasks/claim 并发仅一次成功、/tasks/transfer 保留时限、/tasks/complete 凭证校验与父事件复核；真实前端页面与 Playwright 三宽度截图 |
 | P04 | 智能工作台 / 消息中心 | GET /notifications 仅本人/脱敏原单、/subscribe 渠道订阅、/read 仅本人未读减一、/retry 失败外部通知重试不改业务状态、同渠道去重累计次数；真实前端页面与 Playwright 三宽度截图 |
 | P54 | 数据中心 / 数据源 | 迁移 0003 连接器状态；GET /connectors、/configure 密钥引用校验、/test 成功记录与失败不覆盖上次成功时间、/switch 停用阻断同步并保留检查点；真实前端页面与 Playwright 三宽度截图 |
+| P01 | 智能工作台 / 个人工作台 | GET /workspace 按等级与剩余时限排序/未读计数/收藏视图恢复；POST /workspace/save-view；真实前端页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -64,7 +65,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，124 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4） |
+| `backend: uv run pytest` | 通过，126 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
