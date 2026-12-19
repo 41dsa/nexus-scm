@@ -100,7 +100,9 @@ def seed_data(engine) -> None:
                     INSERT INTO gov.role_grant
                       (tenant_id, id, person_id, org_id, role_code, actions, fields, valid_from)
                     VALUES (:t, :id, :person, :org, :role, CAST(:actions AS jsonb), CAST(:fields AS jsonb), :vf)
-                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET actions = EXCLUDED.actions, fields = EXCLUDED.fields,
+                        role_code = EXCLUDED.role_code, org_id = EXCLUDED.org_id
                     """
                 ),
                 {
@@ -123,7 +125,9 @@ def seed_data(engine) -> None:
                     INSERT INTO gov.role_grant
                       (tenant_id, id, person_id, org_id, role_code, actions, fields, valid_from)
                     VALUES (:t, :id, :person, :org, :role, CAST(:actions AS jsonb), CAST(:fields AS jsonb), :vf)
-                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET actions = EXCLUDED.actions, fields = EXCLUDED.fields,
+                        role_code = EXCLUDED.role_code, org_id = EXCLUDED.org_id
                     """
                 ),
                 {
@@ -231,6 +235,40 @@ def seed_data(engine) -> None:
                 "due": now + timedelta(days=2),
             },
         )
+        for notice_id, channel, stage, receipt in (
+            (
+                demo.DEMO_NOTICE_INAPP_ID,
+                "in_app",
+                "task_escalated",
+                None,
+            ),
+            (
+                demo.DEMO_NOTICE_FAILED_ID,
+                "enterprise",
+                "risk_escalated",
+                json.dumps({"status": "timeout", "count": 1}),
+            ),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.notice
+                      (tenant_id, id, task_id, recipient_id, channel, stage, dedup, receipt)
+                    VALUES (:t, :id, :task, :recipient, :channel, :stage, :dedup, :receipt)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(notice_id),
+                    "task": str(demo.DEMO_TASK_ID),
+                    "recipient": str(demo.ACCOUNTS_BY_KEY["admin"].person_id),
+                    "channel": channel,
+                    "stage": stage,
+                    "dedup": f"demo:{notice_id}",
+                    "receipt": receipt,
+                },
+            )
         conn.commit()
 
 

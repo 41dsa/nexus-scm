@@ -33,6 +33,8 @@ SITE_SHANGHAI = UUID("00000000-0000-0000-0000-000000000041")
 DEMO_CONNECTOR_ID = UUID("00000000-0000-0000-0000-000000000050")
 DEMO_RISK_ID = UUID("00000000-0000-0000-0000-000000000060")
 DEMO_TASK_ID = UUID("00000000-0000-0000-0000-000000000061")
+DEMO_NOTICE_INAPP_ID = UUID("00000000-0000-0000-0000-000000000070")
+DEMO_NOTICE_FAILED_ID = UUID("00000000-0000-0000-0000-000000000071")
 
 
 @dataclass(frozen=True)
@@ -194,6 +196,9 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "files.download",
             "session.read",
             "tasks.read",
+            "notifications.read",
+            "notifications.subscribe",
+            "notifications.retry",
         ),
         fields=("*",),
     ),

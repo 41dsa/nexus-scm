@@ -4396,6 +4396,13 @@ export interface components {
             digest?: string;
             /** Format: uuid */
             subscription_id?: string;
+            /** @description 同一事件同渠道通知累计次数 */
+            count?: number;
+            /**
+             * Format: date-time
+             * @description 通知接收时间
+             */
+            created_at?: string;
         };
         NotificationsRowPage: {
             /** @description 当前页数据 */
@@ -10263,7 +10270,9 @@ export interface operations {
                      *           "row_ver": 1,
                      *           "channel": "enterprise",
                      *           "stage": "示例",
-                     *           "delivery_state": "示例"
+                     *           "delivery_state": "示例",
+                     *           "count": 1,
+                     *           "created_at": "2026-12-20T09:00:00+08:00"
                      *         }
                      *       ],
                      *       "trace": "tr-001",
