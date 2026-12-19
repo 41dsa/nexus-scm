@@ -7,8 +7,8 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 18（F01、F02、F03、F04、F05、F06、P01、P03、P04、P17、P21、P28、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P21 已完成，待提交后进入下一项） |
+| 已完成 | 19（F01、F02、F03、F04、F05、F06、P01、P03、P04、P17、P21、P28、P29、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P29 已完成，待提交后进入下一项） |
 | 下一项 | F07 审批与外部动作内核（或 F08/F09/P24/P34/P55 等可开始项） |
 
 ## 已完成任务
@@ -33,6 +33,7 @@
 | P28 | 库存管理 / 库存总览 | GET /inventory 现存/冻结/预留/可用/在途分列与流水核对、POST /inventory/correct 仅生成待核实调整单；真实前端页面与 Playwright 三宽度截图 |
 | P17 | 供应商管理 / 供应商列表 | GET /suppliers 唯一主体/有效供应关系/认证有效期筛选、/register 同名不同主体不合并、/export 脱敏名录 CSV；真实前端页面与 Playwright 三宽度截图 |
 | P21 | 供应商管理 / 多级供应链 | GET /tiers 多级展开/共享上游/认证状态/未知上游资料不足、POST /tiers/document 待核实补录；真实前端页面与 Playwright 三宽度截图 |
+| P29 | 库存管理 / 库存健康 | GET /inventory-health 覆盖天数/安全与物理缺口/效期/呆滞分类与零日耗处理；真实前端页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -69,7 +70,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，137 个用例（P02 见前：F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2） |
+| `backend: uv run pytest` | 通过，138 个用例（P02 见前：F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |

@@ -35723,6 +35723,31 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "health": {
+            "type": "string",
+            "description": "库存健康分类：critical/shortage/overstock/stagnant/healthy"
+          },
+          "safety_gap": {
+            "type": "string",
+            "description": "相对安全量的安全差额（与物理缺口分开）"
+          },
+          "physical_gap": {
+            "type": "string",
+            "description": "相对现存量的物理缺口"
+          },
+          "last_consumed_at": {
+            "type": "string",
+            "description": "最后消耗时间",
+            "format": "date-time"
+          },
+          "days_to_expiry": {
+            "type": "integer",
+            "description": "距认证/效期到期剩余天数"
+          },
+          "basis": {
+            "type": "string",
+            "description": "判断依据与建议"
           }
         },
         "additionalProperties": false,

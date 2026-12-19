@@ -6305,6 +6305,21 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 库存健康分类：critical/shortage/overstock/stagnant/healthy */
+            health?: string;
+            /** @description 相对安全量的安全差额（与物理缺口分开） */
+            safety_gap?: string;
+            /** @description 相对现存量的物理缺口 */
+            physical_gap?: string;
+            /**
+             * Format: date-time
+             * @description 最后消耗时间
+             */
+            last_consumed_at?: string;
+            /** @description 距认证/效期到期剩余天数 */
+            days_to_expiry?: number;
+            /** @description 判断依据与建议 */
+            basis?: string;
         };
         InventoryHealthRowPage: {
             /** @description 当前页数据 */

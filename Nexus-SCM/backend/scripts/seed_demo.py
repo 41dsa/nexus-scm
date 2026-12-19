@@ -417,6 +417,24 @@ def seed_data(engine) -> None:
                 "expires": (datetime.now(UTC) + timedelta(days=180)).date(),
             },
         )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.journal
+                  (tenant_id, id, stock_id, external, delta, before_state, after_state, occurred_at)
+                VALUES (:t, :id, :stock, 'demo-journal-out', -6000, :before_state, :after_state, :at)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_JOURNAL2_ID),
+                "stock": str(demo.DEMO_STOCK_SUZHOU_ID),
+                "before_state": '{"good":6900,"blocked":50,"reserved":100}',
+                "after_state": '{"good":900,"blocked":50,"reserved":100}',
+                "at": now - timedelta(days=1),
+            },
+        )
         conn.commit()
 
 
