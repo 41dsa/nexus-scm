@@ -1,0 +1,71 @@
+name: Nexus SCM CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: Nexus-SCM
+
+jobs:
+  contract:
+    name: 契约校验
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+      - name: 校验 OpenAPI 与数据库基线
+        run: python3 scripts/validate_contract.py
+
+  backend:
+    name: 后端
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.5"
+          enable-cache: true
+      - name: 安装依赖
+        run: uv sync --frozen --all-extras --all-groups
+        working-directory: Nexus-SCM/backend
+      - name: 静态检查
+        run: uv run ruff check .
+        working-directory: Nexus-SCM/backend
+      - name: 单元测试
+        run: uv run pytest
+        working-directory: Nexus-SCM/backend
+
+  frontend:
+    name: 前端
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: Nexus-SCM/frontend/package-lock.json
+      - name: 安装依赖
+        run: npm ci
+        working-directory: Nexus-SCM/frontend
+      - name: 类型检查
+        run: npm run typecheck
+        working-directory: Nexus-SCM/frontend
+      - name: 代码规范
+        run: npm run lint
+        working-directory: Nexus-SCM/frontend
+      - name: 单元测试
+        run: npm test
+        working-directory: Nexus-SCM/frontend
+      - name: 构建
+        run: npm run build
+        working-directory: Nexus-SCM/frontend
+      - name: 校验生成的接口类型与契约一致
+        run: npm run verify:api
+        working-directory: Nexus-SCM/frontend

@@ -1,0 +1,53 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Tests / browser artifacts
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Local data and runtime
+data/
+runtime/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+
+# Keep lockfiles tracked
+!frontend/package-lock.json
+!backend/uv.lock

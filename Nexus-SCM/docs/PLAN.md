@@ -12,7 +12,7 @@
 
 ## 共享能力
 
-- [ ] **F01** 工程与契约流水线 | - | TECH GAPS | 创建前后端骨架、锁文件和 CI。生成类型并校验 201 个操作，干净安装后类型检查、构建和测试可重复。
+- [x] **F01** 工程与契约流水线 | - | TECH GAPS | 创建前后端骨架、锁文件和 CI。生成类型并校验 201 个操作，干净安装后类型检查、构建和测试可重复。
 - [ ] **F02** 数据库迁移与隔离库 | F01 | GAPS DOM-12 | 导入等效初始迁移，88 表与租户策略齐全。空库升级、回滚测试和跨租户反例通过。
 - [ ] **F03** 企业身份与审计 | F02 | BR-01 NFR-04 | 实现 OIDC 适配、GET /session、租户事务、岗位与字段交集。两租户互不可见，拒绝审计独立落库。
 - [ ] **F04** 写入、投递与后台任务 | F03 | GAPS API | 实现幂等登记、outbox、inbox、任务租约、查询和取消。并发重投只产生一笔有效结果，断线查原任务。
@@ -125,5 +125,6 @@
 
 | 任务 | 日期及执行人 | 变更与提交 | 环境与脱敏样本 | 实际命令、结果与证据位置 | 缺陷及剩余风险 |
 |---|---|---|---|---|---|
+| F01 | 2026-12-20 · Claude Code | 新增 `frontend/`（React 19.3.1 + Vite 8.4.4 + TS 5.9.3 + AntD 6.7.4 + React Router 7.18.8 + TanStack Query 5.108.9 + openapi-fetch 0.17.0）、`backend/`（Python 3.12.13 + FastAPI 0.168.3 + SQLAlchemy 2.0.59 + Alembic 1.20.1 + psycopg 3.3.10）、`scripts/validate_contract.py`、`.github/workflows/ci.yml`、`docker-compose.yml` 与两个 Dockerfile、`.env.example`、`README.md`；生成 `frontend/src/api/contract.d.ts`（201 操作） | macOS 14 arm64，Node 24.24.0、npm 11.21.3、Python 3.12.13、uv 0.13.5、Docker 29.6.1；无真实企业数据，仅使用 `docs/Nexus-OpenAPI.json` 与 `docs/Nexus-SCM.sql` 设计件 | `python3 scripts/validate_contract.py` → 201 操作、88 表、345 需求、345 测试、200 权限点；`python3 task.py --check` → 94 任务结构通过；`npm ci && npm run typecheck` → 无错误；`npm run lint` → 无告警；`npm test` → 3 文件 9 用例通过；`npm run build` → 通过，434.32 kB / gzip 143.12 kB；`npm run verify:api` → 重新生成后与提交物零差异；`uv sync --frozen && uv run ruff check .` → 无告警；`uv run pytest` → 5 用例通过；`docker compose config` → 通过 | 尚未接入企业 OIDC、PostgreSQL 实例与模型网关，已在 F03/F06/F09 记录；Alembic 迁移目录已建但初始迁移属 F02；`contract.d.ts` 为生成物，CI 重新生成比对差异 |
 
 完成一个任务时追加一行。失败、阻塞或模拟验证须明确标记。只有达到对应验收条件后，才将 PLAN.md 的任务改为 [x] 并运行 python3 task.py --check。交接前核对工作区，未经授权禁止生产发布。

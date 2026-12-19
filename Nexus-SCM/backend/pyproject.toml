@@ -1,0 +1,47 @@
+[project]
+name = "nexus-scm-backend"
+version = "0.1.0"
+description = "Nexus SCM 企业供应链智能监控后端"
+requires-python = ">=3.12.13,<3.13"
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.168.3",
+    "httpx==0.29.0",
+    "psycopg[binary]==3.3.10",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "python-multipart==0.0.37",
+    "sqlalchemy==2.0.59",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.8",
+]
+workers = [
+    "celery==5.7.0",
+    "lightgbm==4.7.0",
+    "numpy==2.5.5",
+    "ortools==9.15.6755",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+src = ["app", "tests"]
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning"]

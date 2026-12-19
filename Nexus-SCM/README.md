@@ -1,0 +1,73 @@
+# Nexus SCM · 企业供应链智能监控系统
+
+单仓交付：React + Vite + Ant Design 前端，FastAPI + SQLAlchemy + Alembic 后端，PostgreSQL 数据库。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `docs/` | 设计资料、OpenAPI 契约、数据库基线、开发计划与审查记录 |
+| `frontend/` | 前端工程（React 19 / Vite 8 / TypeScript 5.9 / Ant Design 6） |
+| `backend/` | 后端工程（Python 3.12 / FastAPI / SQLAlchemy 2.0 / Alembic） |
+| `backend/app/modules/` | 业务模块：buy 供应采购、plan 供需计划、logi 仓运、risk 协作、decide 审批执行、fin 价值、ai 智能分析、gov 治理 |
+| `backend/migrations/` | Alembic 迁移脚本 |
+| `scripts/` | 契约校验等工程脚本 |
+| `.github/workflows/ci.yml` | 契约、后端、前端三条流水线 |
+
+## 本地启动
+
+### 方式一：Docker Compose（推荐）
+
+```bash
+cd Nexus-SCM
+cp .env.example .env
+docker compose up --build
+```
+
+- 前端：http://localhost:5173
+- 后端：http://localhost:8000/api/health
+- 接口文档：http://localhost:8000/api/docs
+- PostgreSQL：localhost:5433，库 `nexus_scm`，账号 `nexus/nexus`
+- Valkey：localhost:6380；RabbitMQ：localhost:5680；对象存储：localhost:9000（控制台 9001）
+
+### 方式二：本机进程
+
+```bash
+# 前端
+cd Nexus-SCM/frontend
+nvm use            # 需要 Node 24.24.0
+npm ci
+npm run dev        # http://localhost:5173，/api 代理到 127.0.0.1:8000
+
+# 后端
+cd Nexus-SCM/backend
+uv sync --frozen
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+## 常用命令
+
+| 位置 | 命令 | 作用 |
+|---|---|---|
+| frontend | `npm run typecheck` | TypeScript 严格类型检查 |
+| frontend | `npm run lint` | ESLint 检查 |
+| frontend | `npm test` | Vitest 单元测试 |
+| frontend | `npm run build` | 生产构建 |
+| frontend | `npm run generate:api` | 由 `docs/Nexus-OpenAPI.json` 重新生成 `src/api/contract.d.ts` |
+| frontend | `npm run verify:api` | 校验提交的生成物与契约一致 |
+| frontend | `npm run verify:contract` | 校验契约与数据库基线一致 |
+| backend | `uv run ruff check .` | 代码规范检查 |
+| backend | `uv run pytest` | 单元测试与契约回归 |
+| 根目录 | `python3 task.py --check --next` | 结构核对与下一项可执行任务 |
+| 根目录 | `python3 scripts/validate_contract.py` | 201 操作 / 88 表 / 345 需求交叉校验 |
+
+## 契约与代码的关系
+
+`docs/Nexus-OpenAPI.json` 是设计契约的唯一来源。`frontend/src/api/contract.d.ts` 由该契约生成，**禁止手改**；CI 会重新生成并比对差异。后端实现必须逐字段对照契约的方法、路径、必填参数、错误响应与权限点。
+
+## 安全底线
+
+- 服务端逐请求校验租户、组织、动作与字段；行策略只管租户隔离。
+- 禁止自批；审批不代表执行；模拟不占库存。
+- AI 只能经授权工具取证或起草，断模型可降级。
+- 仅使用脱敏样本与隔离测试库，不连接生产，不在存量库重跑初始化。

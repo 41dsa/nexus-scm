@@ -1,0 +1,8 @@
+Nexus SCM 数据库迁移。
+
+约定：
+
+- 只在隔离的空库上执行迁移。基线脚本 docs/Nexus-SCM.sql 不与初始迁移重复执行。
+- 每个迁移脚本必须可回滚，downgrade 与 upgrade 对称。
+- 迁移不写业务数据，也不触碰生产环境。
+- 版本表位于 gov.alembic_version。
