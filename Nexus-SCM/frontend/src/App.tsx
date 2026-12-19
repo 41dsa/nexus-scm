@@ -21,6 +21,9 @@ const FrameworkDemoPage = lazy(() =>
 const JobStatusPage = lazy(() =>
   import("./pages/JobStatusPage").then((module) => ({ default: module.JobStatusPage })),
 );
+const UserManagementPage = lazy(() =>
+  import("./pages/UserManagementPage").then((module) => ({ default: module.UserManagementPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -54,6 +57,7 @@ const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Navigate to="/p/1" replace /> },
+      { path: "p/59", element: <LazyRoute><UserManagementPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

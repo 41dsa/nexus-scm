@@ -182,6 +182,55 @@ def seed_data(engine) -> None:
                     "code": code,
                 },
             )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.connector
+                  (tenant_id, id, org_id, source_key, scope_key, secret_ref, schedule, cursor_seq)
+                VALUES (:t, :id, :org, 'DIRECTORY', 'demo-directory', 'vault://demo/directory', 'daily', 0)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_CONNECTOR_ID),
+                "org": str(demo.ORG_HUADONG),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.risk
+                  (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at, state)
+                VALUES (:t, :id, :org, :owner, 'demo-risk-fingerprint', 2, :detected, 'open')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_RISK_ID),
+                "org": str(demo.ORG_HUADONG),
+                "owner": str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                "detected": valid_from + timedelta(days=1),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.task
+                  (tenant_id, id, risk_id, owner_id, due_at, state)
+                VALUES (:t, :id, :risk, :owner, :due, 'open')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_TASK_ID),
+                "risk": str(demo.DEMO_RISK_ID),
+                "owner": str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                "due": now + timedelta(days=2),
+            },
+        )
         conn.commit()
 
 

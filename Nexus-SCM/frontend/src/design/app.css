@@ -790,3 +790,7 @@ body {
     padding: 0;
   }
 }
+
+.ns-table-cursor-footer {
+  padding: 4px 16px 14px;
+}

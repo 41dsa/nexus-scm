@@ -230,6 +230,36 @@ def claim_next_job(
     return claimed
 
 
+def start_job(
+    session: Session,
+    *,
+    tenant_id: UUID,
+    job_id: UUID,
+    lease: timedelta = timedelta(seconds=60),
+) -> JobRecord:
+    """把排队中的任务置为运行中并设置租约（供同步执行器使用）。"""
+    current = get_job(session, tenant_id=tenant_id, job_id=job_id)
+    if current is None:
+        raise DomainError(404, "NOT_VISIBLE", "任务不存在或不可见")
+    if current.state != QUEUED:
+        raise DomainError(409, "CONFLICT", "只有排队中的任务可以开始")
+    now = datetime.now(UTC)
+    session.execute(
+        text(
+            """
+            UPDATE gov.job
+            SET state = 'running', attempts = attempts + 1, lease_until = :lease
+            WHERE tenant_id = :tenant AND id = :id
+            """
+        ),
+        {"lease": now + lease, "tenant": str(tenant_id), "id": str(job_id)},
+    )
+    started = get_job(session, tenant_id=tenant_id, job_id=job_id)
+    if started is None:
+        raise RuntimeError("任务开始后读取失败")
+    return started
+
+
 def renew_lease(
     session: Session,
     *,

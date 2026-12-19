@@ -41,6 +41,8 @@ const STYLES: Record<string, StatusStyle> = {
   verified: { label: "已核实", color: "#147541", background: "#E3F4EC" },
   open: { label: "处理中", color: "#245DA6", background: "#E5EEF9" },
   closed: { label: "已关闭", color: "#536479", background: "#EEF1F5" },
+  active: { label: "已启用", color: "#147541", background: "#E3F4EC" },
+  disabled: { label: "已停用", color: "#B42336", background: "#FBE6EA" },
 };
 
 const LABEL_ONLY: Record<string, string> = {

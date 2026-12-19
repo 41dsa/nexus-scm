@@ -109,6 +109,8 @@ curl -H "Authorization: Bearer <token>" -H "X-Org-Id: 00000000-0000-0000-0000-00
 
 本地开发模式还提供 `POST /api/dev/session`（仅在 `NEXUS_OIDC_DEV_MODE=true` 时挂载，不进入 OpenAPI）：前端登录页可选择模拟账号登录并切换授权组织。
 
+演示数据包含一个身份目录连接器 ID `00000000-0000-0000-0000-000000000050`（华东工厂），登录系统管理员后在“系统管理 / 用户管理”（`/p/59`）可用于演练同步成员。
+
 共享组件自检页：登录后访问 `/framework-check`。前端浏览器测试（需要已启动后端与本地 PostgreSQL，后端需开启 `NEXUS_OIDC_DEV_MODE=true`）：
 
 ```bash

@@ -17,6 +17,15 @@ export interface DataTableProps<T extends { id: string }> {
   mobileFields?: { key: string; label: string; render: (row: T) => ReactNode }[];
   ariaLabel?: string;
   toolbar?: ReactNode;
+  /** 游标分页模式：服务端未返回总数时使用上一页/下一页。 */
+  cursorPagination?: {
+    hasNext: boolean;
+    hasPrev: boolean;
+    onNext: () => void;
+    onPrev: () => void;
+    pageIndex: number;
+    summary?: string;
+  };
 }
 
 const DEFAULT_PAGE_SIZE = 30;
@@ -43,6 +52,7 @@ export function DataTable<T extends { id: string }>({
   mobileFields,
   ariaLabel = "数据列表",
   toolbar,
+  cursorPagination,
 }: DataTableProps<T>) {
   const narrow = useMediaQuery("(max-width: 600px)");
   const safePageSize = Math.min(pageSize || DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
@@ -78,12 +88,16 @@ export function DataTable<T extends { id: string }>({
             })}
           </div>
         )}
-        <PaginationFooter
-          total={total}
-          page={page}
-          pageSize={safePageSize}
-          onPageChange={onPageChange}
-        />
+        {cursorPagination ? (
+          <CursorFooter {...cursorPagination} />
+        ) : (
+          <PaginationFooter
+            total={total}
+            page={page}
+            pageSize={safePageSize}
+            onPageChange={onPageChange}
+          />
+        )}
       </div>
     );
   }
@@ -98,15 +112,19 @@ export function DataTable<T extends { id: string }>({
             dataSource={rows}
             rowKey="id"
             loading={loading}
-            pagination={{
-              current: page,
-              pageSize: safePageSize,
-              total,
-              showSizeChanger: true,
-              pageSizeOptions: [30, 50, 100],
-              showTotal: (count) => `共 ${count} 条`,
-              onChange: onPageChange,
-            }}
+            pagination={
+              cursorPagination
+                ? false
+                : {
+                    current: page,
+                    pageSize: safePageSize,
+                    total,
+                    showSizeChanger: true,
+                    pageSizeOptions: [30, 50, 100],
+                    showTotal: (count) => `共 ${count} 条`,
+                    onChange: onPageChange,
+                  }
+            }
             locale={{ emptyText: emptyContent ?? "当前条件下无记录" }}
             scroll={{ x: "max-content" }}
             onRow={(row) => ({
@@ -126,6 +144,41 @@ export function DataTable<T extends { id: string }>({
             })}
           />
         </div>
+        {cursorPagination ? (
+          <div className="ns-table-cursor-footer">
+            <CursorFooter {...cursorPagination} />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CursorFooter({
+  hasNext,
+  hasPrev,
+  onNext,
+  onPrev,
+  pageIndex,
+  summary,
+}: {
+  hasNext: boolean;
+  hasPrev: boolean;
+  onNext: () => void;
+  onPrev: () => void;
+  pageIndex: number;
+  summary?: string;
+}) {
+  return (
+    <div className="ns-mobile-pager">
+      <span>{summary ?? `第 ${pageIndex + 1} 页`}</span>
+      <div>
+        <button type="button" disabled={!hasPrev} onClick={onPrev}>
+          上一页
+        </button>
+        <button type="button" disabled={!hasNext} onClick={onNext}>
+          下一页
+        </button>
       </div>
     </div>
   );

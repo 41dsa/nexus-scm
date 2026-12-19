@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 5（F01、F02、F03、F04、F05） |
-| 进行中 | 无（F05 已完成，待提交后进入 F06/F07/F09 或页面任务） |
-| 下一项 | F06 数据接入与快照服务（与 F07、F09 并行可选；页面任务已解锁） |
+| 已完成 | 6（F01、F02、F03、F04、F05、P59） |
+| 进行中 | 无（P59 已完成，待提交后进入下一项） |
+| 下一项 | F06 数据接入与快照服务（或 F07/F09/P03/P04/P63 等可开始项） |
 
 ## 已完成任务
 
@@ -20,6 +20,7 @@
 | F03 | 企业身份与审计 | OIDC 适配与模拟提供方、GET /session、逐请求租户事务、岗位动作并集/字段交集、代理窗口、停用与撤权即时生效、拒绝审计独立落库、审计表权限收紧迁移 0002、隔离库初始化与演示数据脚本 |
 | F04 | 写入、投递与后台任务 | 幂等登记（同键同文回放/异文 409/过期复用/保存点回滚）、事务性 outbox、inbox 去重、gov.job 租约与恢复、GET /jobs/{id} 与 POST /jobs/cancel |
 | F05 | 前端框架与共享组件 | AppShell、主题与响应式布局、权限显隐导航、组织切换清缓存、共享列表/筛选/抽屉/状态/审批/证据/时间线/错误与空态组件、登录与自检页、路由懒加载、Playwright 三宽度截图与键盘测试 |
+| P59 | 系统管理 / 用户管理 | GET /users（游标分页/筛选/摘要）、/users/sync 目录同步、/users/transfer 调岗、/users/disable 停用、/users/handover 交接；真实前端页面与 Playwright 三宽度截图；旧会话停用后立即被拒 |
 
 ## 正在执行的任务
 
@@ -27,23 +28,23 @@
 
 ## 下一项任务
 
-**F06 数据接入与快照服务**（依赖 F04，已就绪；页面任务 P03/P04/P08/P14/P24/P34/P44/P47/P50/P51/P54/P59/P63 等也已解锁，可并行推进）
+**F06 数据接入与快照服务**（依赖 F04，已就绪）
 
 验收要点：实现文件上传、扫描、下载，批次开关及采购、库存、生产、运段、订单、签收、凭证事件。缺段阻断游标，历史快照可重放。
 
+补充：F06 文件下载必须复用 `request_context` 逐请求校验人员状态，完成后补 P59 遗留的“停用用户旧文件链接被拒”跨页回归。
+
 建议步骤：
 
-1. `python3 task.py F06`，按需 `python3 docs/AI开发/extract.py --api /events/... --table gov.batch` 等。
-2. 在 `backend/app/modules/gov/` 补 `/batches/open`、`/batches/close`、`/files`、`/files/complete`、`/files/{id}/download`；在 `logi/`、`buy/`、`plan/`、`fin/` 模块补 `POST /events/*` 事件接入（先落后 `gov.raw_event` 再做有效修订，缺段阻断游标，重复按事件键幂等）。
-3. 复用 `execute_idempotent`、`request_session`、`require_permission` 与 `enqueue_outbox`/`consume_inbox`。
-4. 测试：批次缺号 blocked 不推进游标、事件乱序隔离、跨模块事件不重复记账、文件摘要/扫描校验与下载重新鉴权。
+1. `python3 task.py F06`，按需读取 `/events/*`、`/batches/*`、`/files*` 契约与 `gov.batch/raw_event/file_ref/snapshot/publication` 表。
+2. 所有 POST 使用 `execute_idempotent` + `require_permission("<x-permission>")`；事件与有效修订、批次、outbox 同事务。
+3. 文件下载逐次鉴权，不暴露长期绕过撤权的地址；扫描完成前不可引用。
+4. 测试：缺段阻断游标不推进、乱序隔离、重复事件不重复记账、文件摘要/扫描校验、下载重新鉴权、停用用户旧链接被拒。
 
 关键前置事实：
 
-- 所有 POST 端点使用 `app.core.idempotency.execute_idempotent`，操作权限用 `require_permission("<x-permission>")`，租户事务由 `request_context` 提供。
-- 88 表已就绪；新增字段需通过 Alembic 新迁移并更新 parity/回滚测试。
-- 前端契约类型同步：修改 `docs/Nexus-OpenAPI.json` 后运行 `npm run generate:api` 并提交生成物。
-- 本地联调端口：后端默认 8000、前端 5173；本机 8000/5173 被其他项目占用时可设 `VITE_PORT`/`NEXUS_API_TARGET` 与 `uvicorn --port`。
+- 演示连接器 ID：`00000000-0000-0000-0000-000000000050`（华东工厂身份目录）；演示待办任务：`00000000-0000-0000-0000-000000000061`。
+- 本地联调后端 8010 / 前端 5174（避开本机其他项目占用的 8000/5173）。
 
 ## 已通过的测试
 
@@ -57,7 +58,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，80 个用例（F02 35 例 + F03 23 例 + F04 22 例） |
+| `backend: uv run pytest` | 通过，85 个用例（F02 35 + F03 23 + F04 22 + P59 5） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
