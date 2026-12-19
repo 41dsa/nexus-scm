@@ -338,6 +338,85 @@ def seed_data(engine) -> None:
                 "at": valid_from + timedelta(days=1),
             },
         )
+        for supplier_id, legal_no, name in (
+            (demo.DEMO_TIER2_SUPPLIER_ID, "91310000SUP0002", "二级芯片供应商"),
+            (demo.DEMO_TIER1B_SUPPLIER_ID, "91310000SUP0003", "一级供应商乙"),
+            (demo.DEMO_TIER3_SUPPLIER_ID, "91310000SUP0004", "三级材料供应商"),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.supplier
+                      (tenant_id, id, org_id, legal_no, name, state, valid_from)
+                    VALUES (:t, :id, :org, :legal, :name, 'active', :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(supplier_id),
+                    "org": str(demo.ORG_HUADONG),
+                    "legal": legal_no,
+                    "name": name,
+                    "vf": valid_from,
+                },
+            )
+        for edge_id, upstream, downstream, evidence in (
+            ("00000000-0000-0000-0000-0000000000a1", demo.DEMO_TIER2_SUPPLIER_ID, demo.SUPPLIER_ID, "demo-survey-tier1"),
+            ("00000000-0000-0000-0000-0000000000a2", demo.DEMO_TIER2_SUPPLIER_ID, demo.DEMO_TIER1B_SUPPLIER_ID, "demo-survey-tier1b"),
+            ("00000000-0000-0000-0000-0000000000a3", demo.DEMO_TIER3_SUPPLIER_ID, demo.DEMO_TIER2_SUPPLIER_ID, "demo-survey-tier2"),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.edge
+                      (tenant_id, id, upstream_id, downstream_id, evidence, valid_from)
+                    VALUES (:t, :id, :up, :down, :ev, :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": edge_id,
+                    "up": str(upstream),
+                    "down": str(downstream),
+                    "ev": evidence,
+                    "vf": valid_from,
+                },
+            )
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.source
+                  (tenant_id, id, supplier_id, material_id, site_id, ratio, valid_from)
+                VALUES (:t, :id, :supplier, :material, :site, 1, :vf)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_SOURCE_TIER2_ID),
+                "supplier": str(demo.DEMO_TIER2_SUPPLIER_ID),
+                "material": str(demo.MATERIAL_ID),
+                "site": str(demo.SITE_SUZHOU),
+                "vf": valid_from,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.cert
+                  (tenant_id, source_id, customer, lots, cap, expires, evidence)
+                VALUES (:t, :source, '模拟客户', 'B120', 1, :expires, 'demo-cert-tier2')
+                ON CONFLICT (tenant_id, source_id, evidence) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "source": str(demo.DEMO_SOURCE_TIER2_ID),
+                "expires": (datetime.now(UTC) + timedelta(days=180)).date(),
+            },
+        )
         conn.commit()
 
 

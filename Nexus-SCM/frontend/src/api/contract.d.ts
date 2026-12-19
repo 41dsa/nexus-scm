@@ -5716,6 +5716,14 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 关系层级，1 为一级供应商 */
+            level?: number;
+            /** @description 上游是否被多个下游共享（潜在集中风险） */
+            shared_upstream?: boolean;
+            /** @description 上游认证状态：valid/expired/missing */
+            cert_status?: string;
+            /** @description 关系依据核实状态：recorded/pending_verification */
+            verification_state?: string;
         };
         TiersRowPage: {
             /** @description 当前页数据 */

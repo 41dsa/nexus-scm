@@ -34281,6 +34281,23 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "level": {
+            "type": "integer",
+            "description": "关系层级，1 为一级供应商",
+            "minimum": 1
+          },
+          "shared_upstream": {
+            "type": "boolean",
+            "description": "上游是否被多个下游共享（潜在集中风险）"
+          },
+          "cert_status": {
+            "type": "string",
+            "description": "上游认证状态：valid/expired/missing"
+          },
+          "verification_state": {
+            "type": "string",
+            "description": "关系依据核实状态：recorded/pending_verification"
           }
         },
         "additionalProperties": false,
