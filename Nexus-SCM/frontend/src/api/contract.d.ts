@@ -8480,13 +8480,45 @@ export interface components {
             baseline_minutes: string;
             /** @example 700.00 */
             actual_minutes: string;
-            /** @example 700.00 */
+            /** @description 调整后释放工时（小时）；负改善如实保留，不截断为零 */
             adjusted_hours: string;
             /**
              * @description 服务端生成的冻结内容摘要，提交时原样回传
              * @example digest-01
              */
             digest?: string;
+            /** Format: date */
+            baseline_period?: string;
+            /** Format: date */
+            period?: string;
+            /** @description 共同趋势修正（单位人工分钟） */
+            trend?: string;
+            baseline_volume?: string;
+            /** @description 基准期单位等待分钟（与人工时间分开） */
+            baseline_wait_minutes?: string;
+            /** @description 观察期单位等待分钟（与人工时间分开） */
+            actual_wait_minutes?: string;
+            /** @description 调整后单位人工分钟改善 */
+            adjusted_minutes?: string;
+            /** @description 调整前释放工时（未扣共同趋势） */
+            unadjusted_hours?: string;
+            formula?: string;
+            /** @description 等待时间是否计入节省（固定 false） */
+            wait_included?: boolean;
+            /** @description 是否折算现金收益（固定 false） */
+            cash_conversion?: boolean;
+            /** Format: uuid */
+            baseline_id?: string;
+            currency?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            /**
+             * Format: uuid
+             * @description 非负释放工时登记的价值事件编号
+             */
+            benefit_id?: string;
+            /** Format: date-time */
+            created_at?: string;
         };
         EfficiencyRowPage: {
             /** @description 当前页数据 */
@@ -8515,6 +8547,7 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["EfficiencySummary"];
         };
         SavingsBaselineInput: {
             /**
@@ -9890,6 +9923,15 @@ export interface components {
             /** @description 仅当 total_complete=true 时给出；缺当日汇率或未定价时不允许给出不完整合计 */
             total_exposure_report?: string;
             groups: components["schemas"]["OrdersGroup"][];
+        };
+        EfficiencySummary: {
+            row_count: number;
+            total_volume: string;
+            total_unadjusted_hours: string;
+            total_adjusted_hours: string;
+            negative_rows: number;
+            cash_conversion: boolean;
+            note: string;
         };
     };
     responses: {

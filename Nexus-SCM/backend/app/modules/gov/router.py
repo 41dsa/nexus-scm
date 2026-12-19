@@ -8,6 +8,7 @@ from app.modules.gov.agents import router as agents_router
 from app.modules.gov.audits import router as audits_router
 from app.modules.gov.batches import router as batches_router
 from app.modules.gov.connectors import router as connectors_router
+from app.modules.gov.efficiency import router as efficiency_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
 from app.modules.gov.indicators import router as indicators_router
@@ -36,6 +37,7 @@ router.include_router(knowledge_router)
 router.include_router(users_router)
 router.include_router(files_router)
 router.include_router(batches_router)
+router.include_router(efficiency_router)
 router.include_router(events_router)
 router.include_router(audits_router)
 router.include_router(agents_router)

@@ -1302,6 +1302,179 @@ def seed_data(engine) -> None:
                     "invalid": invalid,
                 },
             )
+        # P50 效率分析演示：可比任务组基线、人工/等待指标与释放工时结果（模拟数据）
+        p50_baselines = [
+            ("异常分析", "100", "90"),
+            ("报告生成", "1500", "90"),
+            ("边界零节省", "100", "45"),
+        ]
+        baseline_ids: dict[str, str] = {}
+        for cohort, volume, rate in p50_baselines:
+            baseline_id = str(uuid5(NAMESPACE_URL, f"nexus-p50-baseline:{cohort}"))
+            baseline_ids[cohort] = baseline_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.baseline
+                      (tenant_id, id, org_id, period, cohort, volume, rate, currency, snapshot_id)
+                    VALUES (:t, :id, :org, '2026-09-01', :cohort, :volume, :rate, 'CNY', :snap)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET volume = EXCLUDED.volume, rate = EXCLUDED.rate,
+                        currency = EXCLUDED.currency, snapshot_id = EXCLUDED.snapshot_id
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": baseline_id,
+                    "org": str(demo.ORG_HUADONG),
+                    "cohort": cohort,
+                    "volume": volume,
+                    "rate": rate,
+                    "snap": policy_snapshot_id,
+                },
+            )
+        p50_inputs = [
+            ("efficiency_manual_minutes", "2026-12-01", "异常分析", "4500", "100"),
+            ("efficiency_wait_minutes", "2026-09-01", "异常分析", "1200", "100"),
+            ("efficiency_wait_minutes", "2026-12-01", "异常分析", "800", "100"),
+            ("efficiency_manual_minutes", "2026-12-01", "报告生成", "15000", "1500"),
+            ("efficiency_wait_minutes", "2026-09-01", "报告生成", "7500", "1500"),
+            ("efficiency_wait_minutes", "2026-12-01", "报告生成", "3000", "1500"),
+            ("efficiency_manual_minutes", "2026-12-01", "边界零节省", "2250", "50"),
+        ]
+        for code_name, period_text, cohort, numerator, denominator in p50_inputs:
+            metric_id = str(uuid5(NAMESPACE_URL, f"nexus-p50-input:{code_name}:{period_text}:{cohort}"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.metric
+                      (tenant_id, id, snapshot_id, code, definition, period, dimensions,
+                       numerator, denominator, unit)
+                    VALUES (:t, :id, :snap, :code, 'efficiency-input/v1', :period, :dims,
+                            :numerator, :denominator, 'minute')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET numerator = EXCLUDED.numerator, denominator = EXCLUDED.denominator
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": metric_id,
+                    "snap": policy_snapshot_id,
+                    "code": code_name,
+                    "period": period_text,
+                    "dims": f"cohort={cohort}",
+                    "numerator": numerator,
+                    "denominator": denominator,
+                },
+            )
+        p50_results = [
+            {
+                "cohort": "异常分析",
+                "trend": "15",
+                "baseline_volume": "100",
+                "actual_volume": "100",
+                "baseline_minutes": "90",
+                "actual_minutes": "45",
+                "baseline_wait_minutes": "12",
+                "actual_wait_minutes": "8",
+                "manual_total_minutes": "4500",
+                "adjusted_minutes": "30",
+                "unadjusted_hours": "75",
+                "adjusted_hours": "50",
+                "formula": "[(90 - 45) - 15] × 100 ÷ 60 = 50 小时",
+            },
+            {
+                "cohort": "报告生成",
+                "trend": "15",
+                "baseline_volume": "1500",
+                "actual_volume": "1500",
+                "baseline_minutes": "90",
+                "actual_minutes": "10",
+                "baseline_wait_minutes": "5",
+                "actual_wait_minutes": "2",
+                "manual_total_minutes": "15000",
+                "adjusted_minutes": "65",
+                "unadjusted_hours": "2000",
+                "adjusted_hours": "1625",
+                "formula": "[(90 - 10) - 15] × 1500 ÷ 60 = 1625 小时",
+            },
+        ]
+        for result in p50_results:
+            cohort = result["cohort"]
+            detail = {
+                "version": "efficiency/v1",
+                "cohort": cohort,
+                "baseline_period": "2026-09-01",
+                "period": "2026-12-01",
+                "trend": result["trend"],
+                "baseline_id": baseline_ids[cohort],
+                "currency": "CNY",
+                "baseline_volume": result["baseline_volume"],
+                "actual_volume": result["actual_volume"],
+                "baseline_minutes": result["baseline_minutes"],
+                "actual_minutes": result["actual_minutes"],
+                "baseline_wait_minutes": result["baseline_wait_minutes"],
+                "actual_wait_minutes": result["actual_wait_minutes"],
+                "manual_total_minutes": result["manual_total_minutes"],
+                "adjusted_minutes": result["adjusted_minutes"],
+                "unadjusted_hours": result["unadjusted_hours"],
+                "adjusted_hours": result["adjusted_hours"],
+                "formula": result["formula"],
+                "wait_included": False,
+                "cash_conversion": False,
+            }
+            definition = json.dumps(detail, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            result_metric_id = str(uuid5(NAMESPACE_URL, f"nexus-p50-result:{cohort}:2026-12-01"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.metric
+                      (tenant_id, id, snapshot_id, code, definition, period, dimensions,
+                       numerator, denominator, unit)
+                    VALUES (:t, :id, :snap, 'EFFICIENCY_COMPARE', :definition, '2026-12-01',
+                            :dims, :numerator, :denominator, 'hour')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET definition = EXCLUDED.definition, numerator = EXCLUDED.numerator,
+                        denominator = EXCLUDED.denominator
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": result_metric_id,
+                    "snap": policy_snapshot_id,
+                    "definition": definition,
+                    "dims": f"cohort={cohort}",
+                    "numerator": result["adjusted_hours"],
+                    "denominator": result["actual_volume"],
+                },
+            )
+            benefit_id = str(uuid5(NAMESPACE_URL, f"nexus-p50-benefit:{cohort}:2026-12-01"))
+            conclusion = (
+                f"效率释放工时 {cohort} 2026-09-01->2026-12-01 "
+                f"趋势修正{result['trend']} 快照{policy_snapshot_id}"
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.benefit
+                      (tenant_id, id, baseline_id, author_id, kind, cost, residual, overlap,
+                       gross, hours, currency, conclusion)
+                    VALUES (:t, :id, :baseline, :author, 'hours', 0, 0, 0, 0,
+                            :hours, 'CNY', :conclusion)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET baseline_id = EXCLUDED.baseline_id, hours = EXCLUDED.hours,
+                        conclusion = EXCLUDED.conclusion
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": benefit_id,
+                    "baseline": baseline_ids[cohort],
+                    "author": str(demo.ACCOUNTS_BY_KEY["finance"].person_id),
+                    "hours": result["adjusted_hours"],
+                    "conclusion": conclusion,
+                },
+            )
         conn.commit()
 
 

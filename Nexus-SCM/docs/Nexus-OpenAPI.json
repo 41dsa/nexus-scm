@@ -41250,9 +41250,7 @@
           "adjusted_hours": {
             "type": "string",
             "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
-            "examples": [
-              "700.00"
-            ]
+            "description": "调整后释放工时（小时）；负改善如实保留，不截断为零"
           },
           "digest": {
             "type": "string",
@@ -41262,6 +41260,77 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "baseline_period": {
+            "type": "string",
+            "format": "date"
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "trend": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "共同趋势修正（单位人工分钟）"
+          },
+          "baseline_volume": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "baseline_wait_minutes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "基准期单位等待分钟（与人工时间分开）"
+          },
+          "actual_wait_minutes": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "观察期单位等待分钟（与人工时间分开）"
+          },
+          "adjusted_minutes": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "调整后单位人工分钟改善"
+          },
+          "unadjusted_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "调整前释放工时（未扣共同趋势）"
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "wait_included": {
+            "type": "boolean",
+            "description": "等待时间是否计入节省（固定 false）"
+          },
+          "cash_conversion": {
+            "type": "boolean",
+            "description": "是否折算现金收益（固定 false）"
+          },
+          "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "benefit_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "非负释放工时登记的价值事件编号"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -41330,6 +41399,9 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EfficiencySummary"
           }
         },
         "additionalProperties": false,
@@ -45014,6 +45086,49 @@
           "missing_prices",
           "missing_rates",
           "groups"
+        ]
+      },
+      "EfficiencySummary": {
+        "type": "object",
+        "properties": {
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_volume": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_unadjusted_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_adjusted_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "negative_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cash_conversion": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "row_count",
+          "total_volume",
+          "total_unadjusted_hours",
+          "total_adjusted_hours",
+          "negative_rows",
+          "cash_conversion",
+          "note"
         ]
       }
     },
