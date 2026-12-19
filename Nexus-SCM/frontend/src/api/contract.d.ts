@@ -7521,6 +7521,13 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /**
+             * Format: uuid
+             * @description 关联原动作编号（冲销单指向被冲销动作）
+             */
+            reversal_id?: string;
+            /** @description 动作行序号 */
+            seq?: number;
         };
         ActionsRowPage: {
             /** @description 当前页数据 */

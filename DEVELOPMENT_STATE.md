@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 20（F01、F02、F03、F04、F05、F06、P01、P03、P04、P17、P21、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P34 已完成，待提交后进入下一项） |
-| 下一项 | F07 审批与外部动作内核（或 F08/F09/P24/P55 等可开始项） |
+| 已完成 | 21（F01、F02、F03、F04、F05、F06、F07、P01、P03、P04、P17、P21、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（F07 已完成，待提交后进入下一项） |
+| 下一项 | F08 计算与指标框架（另有 F09/P24/P51/P33/P35/P55/P62/P22/P32/P06 可开始） |
 
 ## 已完成任务
 
@@ -22,6 +22,7 @@
 | F05 | 前端框架与共享组件 | AppShell、主题与响应式布局、权限显隐导航、组织切换清缓存、共享列表/筛选/抽屉/状态/审批/证据/时间线/错误与空态组件、登录与自检页、路由懒加载、Playwright 三宽度截图与键盘测试 |
 | P59 | 系统管理 / 用户管理 | GET /users（游标分页/筛选/摘要）、/users/sync 目录同步、/users/transfer 调岗、/users/disable 停用、/users/handover 交接；真实前端页面与 Playwright 三宽度截图；旧会话停用后立即被拒；F06 已补旧文件下载链接被拒回归 |
 | F06 | 数据接入与快照服务 | 文件上传/扫描/受控下载（签名短链逐次鉴权）、批次开闭与游标推进、承诺/库存/运段/生产/订单/签收/凭证事件去重与修订规则、历史快照封存发布与重放 |
+| F07 | 审批与外部动作内核 | 审批路由精确匹配与重叠/缺失阻断、封存快照授权冻结、禁止自批与重复/跳步/过期/摘要冲突表决、撤回与驳回、审批通过生成逐行动作发件箱、执行前库存与可行性复验、幂等执行与并发单次发送、外部回执状态归一与查证原单、仓储实物流/收货/质检累计上限、冲正与凭证补交 |
 | P63 | 系统管理 / 审计日志 | GET /audits 筛选/游标分页/关联号还原、POST /audits/export 受控 CSV 导出与导出审计、删除审计拒绝并留痕；真实前端页面与 Playwright 三宽度截图 |
 | P60 | 系统管理 / 角色权限 | GET /permissions、/permissions/grant 组织边界与有效期、/permissions/preview 差异与兼岗提示、/permissions/revoke 立即撤权；真实前端页面与 Playwright 三宽度截图 |
 | P61 | 系统管理 / 组织架构 | GET /organizations、/organizations/create、/preview 影响预览与摘要、/move 防环与摘要漂移校验、/close 交接前置；真实前端页面与 Playwright 三宽度截图 |
@@ -42,21 +43,20 @@
 
 ## 下一项任务
 
-**F07 审批与外部动作内核**（依赖 F04，已就绪）
+**F08 计算与指标框架**（依赖 F06，已就绪）
 
-验收要点：实现审批路由、授权冻结、动作发件箱及原单查询，接入执行、仓储实物、收货与放行事件。自批、过期、重复、超额均拒绝。
+验收要点：版本化计算输入、单位、汇率和工厂日历。隔离求解和预测进程。固定快照复算可重复，缺值不当作零。
 
 建议步骤：
 
-1. `python3 task.py F07`，按需读取 `/approvals/*`、`/actions/{id}/status`、`/events/actions`、`/events/transfers`、`/events/receipts`、`/events/inspection` 契约与 `decide.*`、`logi.receipt`、`logi.transfer_event` 表。
-2. 复用现有统一链路：请求上下文、`execute_idempotent`、`enqueue_outbox`、审计、租约任务；数据库触发器 `decide.guard/flow`、`logi.accept/protect_receipt/apply_transfer` 已提供底层防线，服务层需给出可读错误与状态机。
-3. 必须覆盖：申请人切岗仍不能自批、审批过期/重复投票拒绝、超额投票/放行/报损拒绝、动作必须凭成功回执才能 done、仓储实物先核原动作再记账、事实收/放行不重复入账、原单查询。
-4. 测试用并发/重复投递验证只产生一笔有效结果。
+1. `python3 task.py F08`，按需读取 `/calculations/*`、`/metrics/*` 等契约与 `decide.scene`、`plan.*`、`fin.*` 关联表，复用 `gov.snapshot` 封存/重放和 `app.core.jobs` 任务租约。
+2. 先补评估：计算输入版本、单位与汇率目录、工厂日历、缺值语义；求解/预测在隔离进程或可替换适配层执行，结果记录口径版本与输入摘要，固定快照复算必须逐字节/逐值一致。
+3. 注意与已有 F06 快照服务、F04 任务/幂等机制的边界，避免重复框架。
 
 关键前置事实：
 
-- 文件与签名工具：`app/core/storage.py`；演示对象存储目录默认 `runtime/object_store`。
-- 演示连接器 `00000000-0000-0000-0000-000000000050`；用户管理页 `/p/59` 已接通。
+- 快照与重放：`app/core/snapshots.py`；任务：`app/core/jobs.py`；事件接入：`app/core/messaging.py`。
+- 演示连接器 `00000000-0000-0000-0000-000000000050`；F07 决策内核路由已挂载于 `/api`。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
 ## 已通过的测试
@@ -66,13 +66,13 @@
 | `python3 scripts/validate_contract.py` | 通过：201 操作、88 表、345 需求、345 测试、200 权限点 |
 | `python3 task.py --check` | 通过：94 任务、63 页、345 功能与测试、201 操作、88 表、30 场景、40 质量条件 |
 | `frontend: npm ci && npm run typecheck` | 通过，无错误 |
-| `frontend: npm run lint` | 通过，0 error（6 条 fast-refresh 文件组织提示） |
+| `frontend: npm run lint` | 通过，0 error（11 条 fast-refresh 文件组织提示） |
 | `frontend: npm test` | 通过，4 个文件 20 个用例 |
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，139 个用例（P02 见前：F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
-| `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
+| `backend: uv run pytest` | 通过，149 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
 | `docker compose config` | 通过 |
@@ -99,7 +99,7 @@
 ```bash
 cd Nexus-SCM
 cp .env.example .env
-docker compose up --build          # 前端 5173 / 后端 8000 / PG 5433
+docker compose up --build          # 前端 5173 / 后端 8000 / PG 55433
 ```
 
 本机进程：

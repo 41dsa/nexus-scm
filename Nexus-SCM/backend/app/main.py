@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.modules.decide.router import router as decide_router
 from app.modules.gov.router import router as gov_router
 
 
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(gov_router, prefix="/api")
+    app.include_router(decide_router, prefix="/api")
 
     if settings.oidc_dev_mode:
         from app.modules.gov.dev_auth import router as dev_auth_router

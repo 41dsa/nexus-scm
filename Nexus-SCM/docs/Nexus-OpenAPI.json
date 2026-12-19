@@ -38645,6 +38645,16 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "reversal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "关联原动作编号（冲销单指向被冲销动作）"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "动作行序号"
           }
         },
         "additionalProperties": false,
