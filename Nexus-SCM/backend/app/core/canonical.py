@@ -75,6 +75,8 @@ def canonical_json(value: Any) -> str:
     )
 
 
-def digest(purpose: str, value: Any) -> str:
+def digest(purpose: str, *values: Any) -> str:
+    """对用途与一个或多个规范值生成稳定摘要。"""
+    value: Any = values[0] if len(values) == 1 else list(values)
     payload = f"{purpose}\x1f{canonical_json(value)}"
     return "sha256:" + hashlib.sha256(payload.encode("utf8")).hexdigest()
