@@ -65,7 +65,7 @@ uv run uvicorn app.main:app --reload --port 8000
 | frontend | `npm run verify:api` | 校验提交的生成物与契约一致 |
 | frontend | `npm run verify:contract` | 校验契约与数据库基线一致 |
 | backend | `uv run ruff check .` | 代码规范检查 |
-| backend | `uv run pytest` | 单元测试、契约回归、数据库约束与跨租户反例（需 PostgreSQL） |
+| backend | `uv run pytest` | 单元测试、契约回归、数据库约束、跨租户反例、文件/事件接入与快照重放（需 PostgreSQL） |
 | backend | `./scripts/init_db.sh` | 在隔离空库上建角色并执行迁移 |
 | 根目录 | `python3 task.py --check --next` | 结构核对与下一项可执行任务 |
 | 根目录 | `python3 scripts/validate_contract.py` | 201 操作 / 88 表 / 345 需求交叉校验 |
@@ -117,6 +117,13 @@ curl -H "Authorization: Bearer <token>" -H "X-Org-Id: 00000000-0000-0000-0000-00
 cd Nexus-SCM/frontend
 E2E_PORT=5174 NEXUS_API_TARGET=http://127.0.0.1:8010 npx playwright test
 ```
+
+## 文件与事件接入（F06）
+
+- 文件上传通过 `POST /api/files` 获取短时签名上传地址，`POST /api/files/complete` 校验大小/摘要并对病毒扫描，扫描成功后才允许下载。
+- 下载走 `GET /api/files/{file_id}/download` 获取短时签名地址；每次读取会重新校验人员状态、下载权限与扫描状态，停用或撤权后旧链接立即失效。
+- 本地对象存储目录由 `NEXUS_OBJECT_STORE_DIR` 指定（默认 `runtime/object_store`），生产环境必须替换 `NEXUS_FILE_SIGNING_SECRET`。
+- 外部事件统一走 `POST /api/batches/open` → `/api/events/*` → `/api/batches/close`；事件键重复返回 `duplicate`，迟到修订返回 `historic`，批次缺号/不一致返回 `blocked` 且不推进游标。
 
 ## 安全底线
 

@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 6（F01、F02、F03、F04、F05、P59） |
-| 进行中 | 无（P59 已完成，待提交后进入下一项） |
-| 下一项 | F06 数据接入与快照服务（或 F07/F09/P03/P04/P63 等可开始项） |
+| 已完成 | 7（F01、F02、F03、F04、F05、F06、P59） |
+| 进行中 | 无（F06 已完成，待提交后进入下一项） |
+| 下一项 | F07 审批与外部动作内核（或 F09/P03/P04/P63/P60/P61 等可开始项） |
 
 ## 已完成任务
 
@@ -20,7 +20,8 @@
 | F03 | 企业身份与审计 | OIDC 适配与模拟提供方、GET /session、逐请求租户事务、岗位动作并集/字段交集、代理窗口、停用与撤权即时生效、拒绝审计独立落库、审计表权限收紧迁移 0002、隔离库初始化与演示数据脚本 |
 | F04 | 写入、投递与后台任务 | 幂等登记（同键同文回放/异文 409/过期复用/保存点回滚）、事务性 outbox、inbox 去重、gov.job 租约与恢复、GET /jobs/{id} 与 POST /jobs/cancel |
 | F05 | 前端框架与共享组件 | AppShell、主题与响应式布局、权限显隐导航、组织切换清缓存、共享列表/筛选/抽屉/状态/审批/证据/时间线/错误与空态组件、登录与自检页、路由懒加载、Playwright 三宽度截图与键盘测试 |
-| P59 | 系统管理 / 用户管理 | GET /users（游标分页/筛选/摘要）、/users/sync 目录同步、/users/transfer 调岗、/users/disable 停用、/users/handover 交接；真实前端页面与 Playwright 三宽度截图；旧会话停用后立即被拒 |
+| P59 | 系统管理 / 用户管理 | GET /users（游标分页/筛选/摘要）、/users/sync 目录同步、/users/transfer 调岗、/users/disable 停用、/users/handover 交接；真实前端页面与 Playwright 三宽度截图；旧会话停用后立即被拒；F06 已补旧文件下载链接被拒回归 |
+| F06 | 数据接入与快照服务 | 文件上传/扫描/受控下载（签名短链逐次鉴权）、批次开闭与游标推进、承诺/库存/运段/生产/订单/签收/凭证事件去重与修订规则、历史快照封存发布与重放 |
 
 ## 正在执行的任务
 
@@ -28,23 +29,22 @@
 
 ## 下一项任务
 
-**F06 数据接入与快照服务**（依赖 F04，已就绪）
+**F07 审批与外部动作内核**（依赖 F04，已就绪）
 
-验收要点：实现文件上传、扫描、下载，批次开关及采购、库存、生产、运段、订单、签收、凭证事件。缺段阻断游标，历史快照可重放。
-
-补充：F06 文件下载必须复用 `request_context` 逐请求校验人员状态，完成后补 P59 遗留的“停用用户旧文件链接被拒”跨页回归。
+验收要点：实现审批路由、授权冻结、动作发件箱及原单查询，接入执行、仓储实物、收货与放行事件。自批、过期、重复、超额均拒绝。
 
 建议步骤：
 
-1. `python3 task.py F06`，按需读取 `/events/*`、`/batches/*`、`/files*` 契约与 `gov.batch/raw_event/file_ref/snapshot/publication` 表。
-2. 所有 POST 使用 `execute_idempotent` + `require_permission("<x-permission>")`；事件与有效修订、批次、outbox 同事务。
-3. 文件下载逐次鉴权，不暴露长期绕过撤权的地址；扫描完成前不可引用。
-4. 测试：缺段阻断游标不推进、乱序隔离、重复事件不重复记账、文件摘要/扫描校验、下载重新鉴权、停用用户旧链接被拒。
+1. `python3 task.py F07`，按需读取 `/approvals/*`、`/actions/{id}/status`、`/events/actions`、`/events/transfers`、`/events/receipts`、`/events/inspection` 契约与 `decide.*`、`logi.receipt`、`logi.transfer_event` 表。
+2. 复用现有统一链路：请求上下文、`execute_idempotent`、`enqueue_outbox`、审计、租约任务；数据库触发器 `decide.guard/flow`、`logi.accept/protect_receipt/apply_transfer` 已提供底层防线，服务层需给出可读错误与状态机。
+3. 必须覆盖：申请人切岗仍不能自批、审批过期/重复投票拒绝、超额投票/放行/报损拒绝、动作必须凭成功回执才能 done、仓储实物先核原动作再记账、事实收/放行不重复入账、原单查询。
+4. 测试用并发/重复投递验证只产生一笔有效结果。
 
 关键前置事实：
 
-- 演示连接器 ID：`00000000-0000-0000-0000-000000000050`（华东工厂身份目录）；演示待办任务：`00000000-0000-0000-0000-000000000061`。
-- 本地联调后端 8010 / 前端 5174（避开本机其他项目占用的 8000/5173）。
+- 文件与签名工具：`app/core/storage.py`；演示对象存储目录默认 `runtime/object_store`。
+- 演示连接器 `00000000-0000-0000-0000-000000000050`；用户管理页 `/p/59` 已接通。
+- 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
 ## 已通过的测试
 
@@ -58,7 +58,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，85 个用例（F02 35 + F03 23 + F04 22 + P59 5） |
+| `backend: uv run pytest` | 通过，97 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
@@ -77,6 +77,7 @@
 | O-08 | 业务页面尚未实现 | F05 仅完成框架与共享组件，63 页当前为 PagePlaceholder，由后续 P 任务逐一实现真实接口与交互 |
 | O-09 | Playwright 仅覆盖 Chromium | 企业认可的其他浏览器留待 Q06 验证 |
 | O-10 | 前端 lint 有 6 条 fast-refresh 提示 | 非错误；后续拆分公司常量/工具文件可消除 |
+| O-11 | 文件存储与病毒扫描为本地模拟实现 | 已抽象 `LocalObjectStore` 与 `scan_bytes`，企业 S3/扫描服务就绪后替换；生产需设置 `NEXUS_FILE_SIGNING_SECRET` |
 | O-05 | D01–D05 业务口径待企业确认 | 按 REVIEW.md，真实自动写入保持关闭 |
 
 ## 环境启动方式

@@ -105,16 +105,23 @@ def tenant(app_database: Engine) -> Iterator[uuid.UUID]:
 @pytest.fixture(scope="session")
 def api_runtime(app_database: Engine) -> Iterator[None]:
     """把应用的运行配置指向隔离测试库，并启用本地模拟身份提供方。"""
+    import tempfile
+
     from app.core.config import get_settings
     from app.core.identity import reset_identity_provider
     from app.core.tenant import reset_engine
 
+    storage_dir = tempfile.mkdtemp(prefix="nexus-test-object-store-")
     previous = {
         "NEXUS_DATABASE_URL": os.environ.get("NEXUS_DATABASE_URL"),
         "NEXUS_OIDC_DEV_MODE": os.environ.get("NEXUS_OIDC_DEV_MODE"),
+        "NEXUS_OBJECT_STORE_DIR": os.environ.get("NEXUS_OBJECT_STORE_DIR"),
+        "NEXUS_FILE_SIGNING_SECRET": os.environ.get("NEXUS_FILE_SIGNING_SECRET"),
     }
     os.environ["NEXUS_DATABASE_URL"] = app_database.url.render_as_string(hide_password=False)
     os.environ["NEXUS_OIDC_DEV_MODE"] = "true"
+    os.environ["NEXUS_OBJECT_STORE_DIR"] = storage_dir
+    os.environ["NEXUS_FILE_SIGNING_SECRET"] = "test-file-signing-secret"
     get_settings.cache_clear()
     reset_identity_provider()
     reset_engine()
@@ -126,6 +133,9 @@ def api_runtime(app_database: Engine) -> Iterator[None]:
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
+        import shutil
+
+        shutil.rmtree(storage_dir, ignore_errors=True)
         get_settings.cache_clear()
         reset_identity_provider()
         reset_engine()

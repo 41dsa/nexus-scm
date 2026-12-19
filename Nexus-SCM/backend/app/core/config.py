@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     oidc_dev_mode: bool = False
     object_store_endpoint: str = ""
     object_store_bucket: str = "nexus-scm"
+    object_store_dir: str = "runtime/object_store"
+    file_signing_secret: str = "nexus-local-file-signing-secret-change-in-production"
+    upload_url_ttl_seconds: int = 900
+    download_url_ttl_seconds: int = 600
     model_provider: str = "mock"
     model_base_url: str = ""
     model_name: str = "mock-governed"
