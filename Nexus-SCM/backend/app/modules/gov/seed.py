@@ -58,7 +58,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         display_name="供应链总监",
         person_id=PERSON_DIRECTOR,
         identity_key="demo-director",
-        org_ids=(ORG_HUADONG,),
+        org_ids=(ORG_HUADONG, ORG_HUABEI),
         role_code="supply_chain_director",
         actions=("*.*",),
         fields=("*",),
@@ -71,10 +71,10 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="purchase_manager",
         actions=(
-            "supplier.read",
-            "supplier.register",
-            "supplier-profile.read",
-            "supplier-profile.remedy",
+            "suppliers.read",
+            "suppliers.register",
+            "supplier-profiles.read",
+            "supplier-profiles.remedy",
             "scores.read",
             "scores.calculate",
             "scores.weights",
@@ -115,10 +115,10 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="planner",
         actions=(
-            "forecast.read",
-            "forecast.predict",
-            "forecast.adjust",
-            "forecast.backtest",
+            "forecasts.read",
+            "forecasts.predict",
+            "forecasts.adjust",
+            "forecasts.backtest",
             "replenishments.read",
             "replenishments.calculate",
             "replenishments.submit",
@@ -142,9 +142,8 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="finance_manager",
         actions=(
-            "vouchers.read",
             "benefits.read",
-            "shares.read",
+            "benefits.review",
             "approvals.read",
             "approvals.submit",
             "approvals.vote",
@@ -197,6 +196,24 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
 )
 
 ACCOUNTS_BY_KEY = {account.key: account for account in DEMO_ACCOUNTS}
+
+# 演示账号在其他组织的受限岗位，用于验证切换组织后权限与缓存变化。
+EXTRA_GRANTS: tuple[tuple[str, UUID, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    (
+        "director",
+        ORG_HUABEI,
+        "branch_viewer",
+        ("dashboard.read", "workspace.read", "tasks.read", "tasks.claim", "risks.read"),
+        ("quantity", "due_at"),
+    ),
+    (
+        "buyer",
+        ORG_SHANGHAI,
+        "purchase_viewer",
+        ("orders.read", "suppliers.read", "session.read"),
+        ("quantity",),
+    ),
+)
 
 
 def grant_window() -> tuple[datetime, datetime | None]:

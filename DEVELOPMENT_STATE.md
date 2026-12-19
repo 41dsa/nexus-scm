@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 4（F01、F02、F03、F04） |
-| 进行中 | 无（F04 已完成，待提交后进入 F05） |
-| 下一项 | F05 前端框架与共享组件（完成后解锁全部页面任务） |
+| 已完成 | 5（F01、F02、F03、F04、F05） |
+| 进行中 | 无（F05 已完成，待提交后进入 F06/F07/F09 或页面任务） |
+| 下一项 | F06 数据接入与快照服务（与 F07、F09 并行可选；页面任务已解锁） |
 
 ## 已完成任务
 
@@ -19,6 +19,7 @@
 | F02 | 数据库迁移与隔离库 | Alembic 初始迁移（88 表 + 租户行策略 + 101 触发器 + 9 函数）、实例级角色脚本、空库升级与回滚测试、跨租户反例、约束反例 |
 | F03 | 企业身份与审计 | OIDC 适配与模拟提供方、GET /session、逐请求租户事务、岗位动作并集/字段交集、代理窗口、停用与撤权即时生效、拒绝审计独立落库、审计表权限收紧迁移 0002、隔离库初始化与演示数据脚本 |
 | F04 | 写入、投递与后台任务 | 幂等登记（同键同文回放/异文 409/过期复用/保存点回滚）、事务性 outbox、inbox 去重、gov.job 租约与恢复、GET /jobs/{id} 与 POST /jobs/cancel |
+| F05 | 前端框架与共享组件 | AppShell、主题与响应式布局、权限显隐导航、组织切换清缓存、共享列表/筛选/抽屉/状态/审批/证据/时间线/错误与空态组件、登录与自检页、路由懒加载、Playwright 三宽度截图与键盘测试 |
 
 ## 正在执行的任务
 
@@ -26,23 +27,23 @@
 
 ## 下一项任务
 
-**F05 前端框架与共享组件**（依赖 F01，已就绪）
+**F06 数据接入与快照服务**（依赖 F04，已就绪；页面任务 P03/P04/P08/P14/P24/P34/P44/P47/P50/P51/P54/P59/P63 等也已解锁，可并行推进）
 
-验收要点：接入主题、导航、列表、抽屉、错误处理和授权请求客户端。提交三种宽度截图及键盘测试。
+验收要点：实现文件上传、扫描、下载，批次开关及采购、库存、生产、运段、订单、签收、凭证事件。缺段阻断游标，历史快照可重放。
 
 建议步骤：
 
-1. `python3 task.py F05`，读 `docs/DESIGN_SYSTEM.md`、`docs/design/preview.html`、`docs/Nexus-SCM.html` 信息架构与 `docs/design/theme.ts`/`nexus.css`。
-2. 已具备：`frontend/src/design/{theme.ts,nexus.css}`、`frontend/src/api/client.ts`（授权+幂等注入，但当前 `post` 仍需显式 `idempotencyKey`）、`frontend/src/api/contract.d.ts`、Vitest/Testing Library/Playwright 依赖。
-3. 实现 AppShell（组织切换清缓存、撤销权限菜单隐藏、深链 API 复验）、PageHeader、FilterBar、DataTable（服务端分页、稳定 id、窄屏卡片）、DetailDrawer、StatusTag、ApprovalPanel、EvidencePanel、Timeline、错误处理（401/403/404/409/422/202 超时与 Retry-After）。
-4. 用 Playwright 在 1440/1280/390 宽度截图并做键盘（Tab/Enter/Escape）与无横向溢出检查；控制台零错误。
-5. 把截图与测试证据写入 docs/PLAN.md 交付记录。
+1. `python3 task.py F06`，按需 `python3 docs/AI开发/extract.py --api /events/... --table gov.batch` 等。
+2. 在 `backend/app/modules/gov/` 补 `/batches/open`、`/batches/close`、`/files`、`/files/complete`、`/files/{id}/download`；在 `logi/`、`buy/`、`plan/`、`fin/` 模块补 `POST /events/*` 事件接入（先落后 `gov.raw_event` 再做有效修订，缺段阻断游标，重复按事件键幂等）。
+3. 复用 `execute_idempotent`、`request_session`、`require_permission` 与 `enqueue_outbox`/`consume_inbox`。
+4. 测试：批次缺号 blocked 不推进游标、事件乱序隔离、跨模块事件不重复记账、文件摘要/扫描校验与下载重新鉴权。
 
 关键前置事实：
 
-- 前端契约生成物 `src/api/contract.d.ts` 禁止手改；`npm run verify:api` 做一致校验。
-- 后端可用：`cd Nexus-SCM/backend && uv run uvicorn app.main:app --reload`；本地模拟身份 `NEXUS_OIDC_DEV_MODE=true`，令牌脚本 `scripts/dev_token.py`。
-- 后端运行需 PostgreSQL：`cd Nexus-SCM && docker compose up -d postgres`。
+- 所有 POST 端点使用 `app.core.idempotency.execute_idempotent`，操作权限用 `require_permission("<x-permission>")`，租户事务由 `request_context` 提供。
+- 88 表已就绪；新增字段需通过 Alembic 新迁移并更新 parity/回滚测试。
+- 前端契约类型同步：修改 `docs/Nexus-OpenAPI.json` 后运行 `npm run generate:api` 并提交生成物。
+- 本地联调端口：后端默认 8000、前端 5173；本机 8000/5173 被其他项目占用时可设 `VITE_PORT`/`NEXUS_API_TARGET` 与 `uvicorn --port`。
 
 ## 已通过的测试
 
@@ -51,9 +52,9 @@
 | `python3 scripts/validate_contract.py` | 通过：201 操作、88 表、345 需求、345 测试、200 权限点 |
 | `python3 task.py --check` | 通过：94 任务、63 页、345 功能与测试、201 操作、88 表、30 场景、40 质量条件 |
 | `frontend: npm ci && npm run typecheck` | 通过，无错误 |
-| `frontend: npm run lint` | 通过，无告警 |
-| `frontend: npm test` | 通过，3 个文件 9 个用例 |
-| `frontend: npm run build` | 通过，产物 434.32 kB（gzip 143.12 kB） |
+| `frontend: npm run lint` | 通过，0 error（6 条 fast-refresh 文件组织提示） |
+| `frontend: npm test` | 通过，4 个文件 20 个用例 |
+| `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
 | `backend: uv run pytest` | 通过，80 个用例（F02 35 例 + F03 23 例 + F04 22 例） |
@@ -72,6 +73,9 @@
 | O-04 | 本机无 PostgreSQL，PostgreSQL 17 通过 Docker 提供 | 已起容器；宿主端口 5433 被其他项目占用，本项目改用 55433 |
 | O-06 | 角色是实例级对象，迁移不建不删 | 已移到 `backend/scripts/bootstrap_roles.sql`，迁移只按库授权 |
 | O-07 | 真实并发压测未做 | 属 Q01，迁移阶段只验证了约束与行策略的单连接行为 |
+| O-08 | 业务页面尚未实现 | F05 仅完成框架与共享组件，63 页当前为 PagePlaceholder，由后续 P 任务逐一实现真实接口与交互 |
+| O-09 | Playwright 仅覆盖 Chromium | 企业认可的其他浏览器留待 Q06 验证 |
+| O-10 | 前端 lint 有 6 条 fast-refresh 提示 | 非错误；后续拆分公司常量/工具文件可消除 |
 | O-05 | D01–D05 业务口径待企业确认 | 按 REVIEW.md，真实自动写入保持关闭 |
 
 ## 环境启动方式

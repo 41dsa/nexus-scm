@@ -1,35 +1,107 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useRouteError } from "react-router";
 import { nexusTheme } from "./design/theme";
 import { createQueryClient } from "./app/queryClient";
+import { SessionProvider, useSessionController } from "./auth/SessionContext";
+import { AppShell } from "./components/AppShell";
+import { ErrorBoundary } from "./shared/ErrorBoundary";
+import { ErrorState } from "./shared/States";
+import { LoginPage, FullScreenLoading } from "./pages/LoginPage";
+import { LoadingState, NotFoundState } from "./shared/States";
+
+const PagePlaceholder = lazy(() =>
+  import("./pages/PagePlaceholder").then((module) => ({ default: module.PagePlaceholder })),
+);
+const FrameworkDemoPage = lazy(() =>
+  import("./pages/FrameworkDemoPage").then((module) => ({ default: module.FrameworkDemoPage })),
+);
+const JobStatusPage = lazy(() =>
+  import("./pages/JobStatusPage").then((module) => ({ default: module.JobStatusPage })),
+);
 
 const queryClient = createQueryClient();
 
-function BootPage() {
+function LazyRoute({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<LoadingState rows={3} label="正在加载页面" />}>{children}</Suspense>;
+}
+
+function ShellLayout() {
   return (
-    <main className="ns-body" aria-labelledby="boot-title">
-      <section className="ns-card">
-        <h1 id="boot-title">Nexus SCM 企业供应链智能监控</h1>
-        <p>系统基础工程已就绪，业务模块将按开发计划接入。</p>
-      </section>
-    </main>
+    <ErrorBoundary>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </ErrorBoundary>
+  );
+}
+
+function RouteError() {
+  const error = useRouteError();
+  return (
+    <div className="ns-body">
+      <NotFoundState description={error instanceof Error ? error.message : "页面不存在或无法打开。"} />
+    </div>
   );
 }
 
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <BootPage />,
+    element: <ShellLayout />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <Navigate to="/p/1" replace /> },
+      { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
+      { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
+      { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },
+      { path: "*", element: <NotFoundState /> },
+    ],
   },
 ]);
+
+function AppGate() {
+  const { state } = useSessionController();
+  if (state.status === "anonymous") {
+    return <LoginPage />;
+  }
+  if (state.status === "loading") {
+    return <FullScreenLoading>{state.token ? "正在获取身份与授权范围…" : "正在恢复会话…"}</FullScreenLoading>;
+  }
+  if (state.status === "error") {
+    return (
+      <div className="ns-login">
+        <div className="ns-login-card ns-card">
+          <ErrorState
+            status={null}
+            problem={{
+              code: "UNAVAILABLE",
+              message:
+                typeof state.error === "string"
+                  ? state.error
+                  : state.error?.message ?? "无法连接服务",
+              trace: "tr-session",
+              retryable: true,
+            }}
+            onRetry={() => window.location.reload()}
+            onLogin={() => window.location.reload()}
+          />
+        </div>
+      </div>
+    );
+  }
+  return <RouterProvider router={router} />;
+}
 
 export function App() {
   return (
     <ConfigProvider theme={nexusTheme} locale={zhCN}>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <SessionProvider>
+          <AppGate />
+        </SessionProvider>
       </QueryClientProvider>
     </ConfigProvider>
   );

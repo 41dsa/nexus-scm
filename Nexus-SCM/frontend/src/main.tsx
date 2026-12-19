@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "antd/dist/reset.css";
 import "./design/nexus.css";
+import "./design/app.css";
 import App from "./App";
 
 const container = document.getElementById("root");

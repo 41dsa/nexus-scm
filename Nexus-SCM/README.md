@@ -107,6 +107,15 @@ curl -H "Authorization: Bearer <token>" -H "X-Org-Id: 00000000-0000-0000-0000-00
   http://127.0.0.1:8000/api/session
 ```
 
+本地开发模式还提供 `POST /api/dev/session`（仅在 `NEXUS_OIDC_DEV_MODE=true` 时挂载，不进入 OpenAPI）：前端登录页可选择模拟账号登录并切换授权组织。
+
+共享组件自检页：登录后访问 `/framework-check`。前端浏览器测试（需要已启动后端与本地 PostgreSQL，后端需开启 `NEXUS_OIDC_DEV_MODE=true`）：
+
+```bash
+cd Nexus-SCM/frontend
+E2E_PORT=5174 NEXUS_API_TARGET=http://127.0.0.1:8010 npx playwright test
+```
+
 ## 安全底线
 
 - 服务端逐请求校验租户、组织、动作与字段；行策略只管租户隔离。

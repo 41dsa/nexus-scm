@@ -115,6 +115,29 @@ def seed_data(engine) -> None:
                 },
             )
 
+        for person_key, org_id, role_code, actions, fields in demo.EXTRA_GRANTS:
+            person_id = demo.ACCOUNTS_BY_KEY[person_key].person_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.role_grant
+                      (tenant_id, id, person_id, org_id, role_code, actions, fields, valid_from)
+                    VALUES (:t, :id, :person, :org, :role, CAST(:actions AS jsonb), CAST(:fields AS jsonb), :vf)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-grant:{person_key}:{org_id}")),
+                    "person": str(person_id),
+                    "org": str(org_id),
+                    "role": role_code,
+                    "actions": json.dumps(list(actions)),
+                    "fields": json.dumps(list(fields)),
+                    "vf": valid_from,
+                },
+            )
+
         conn.execute(
             text(
                 """

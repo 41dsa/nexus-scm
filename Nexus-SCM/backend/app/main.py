@@ -50,6 +50,11 @@ def create_app() -> FastAPI:
 
     app.include_router(gov_router, prefix="/api")
 
+    if settings.oidc_dev_mode:
+        from app.modules.gov.dev_auth import router as dev_auth_router
+
+        app.include_router(dev_auth_router, prefix="/api")
+
     return app
 
 

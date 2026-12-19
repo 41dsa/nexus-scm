@@ -25,7 +25,7 @@ ADMIN_URL = os.environ.get(
 )
 TEST_DB_PREFIX = "nexus_scm_test_"
 APP_ROLE = "nexus_app"
-APP_ROLE_PASSWORD = "nexus_app_test_only"
+APP_ROLE_PASSWORD = "nexus_app_local_dev"
 
 
 def _database_url(db_name: str, role: str | None = None) -> str:

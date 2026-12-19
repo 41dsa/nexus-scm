@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "generate:api": "openapi-typescript ../docs/Nexus-OpenAPI.json -o src/api/contract.d.ts",
     "verify:api": "openapi-typescript ../docs/Nexus-OpenAPI.json -o src/api/contract.generated.d.ts && diff -u src/api/contract.d.ts src/api/contract.generated.d.ts && rm -f src/api/contract.generated.d.ts",
-    "verify:contract": "python3 ../scripts/validate_contract.py"
+    "verify:contract": "python3 ../scripts/validate_contract.py",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",

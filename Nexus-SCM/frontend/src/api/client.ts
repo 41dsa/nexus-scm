@@ -73,6 +73,8 @@ export interface ApiRequestInit<P extends keyof Ops, M extends Method> {
   body?: BodyParams<P, M>;
   /** 写操作必填。同一意图重试复用同一个键，载荷改变必须换键。 */
   idempotencyKey?: string;
+  /** 取消请求，例如切换组织时终止旧组织请求。 */
+  signal?: AbortSignal;
 }
 
 interface ApiFacade {
@@ -102,6 +104,7 @@ type RawInvoker = (
       path?: Record<string, unknown>;
     };
     body?: unknown;
+    signal?: AbortSignal;
   },
 ) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
 
@@ -163,6 +166,7 @@ export function createApiClient(options: ApiClientOptions): ApiFacade {
         ...(init.path !== undefined ? { path: init.path as Record<string, unknown> } : {}),
       },
       ...(method === "post" ? { body: init.body } : {}),
+      ...(init.signal ? { signal: init.signal } : {}),
     });
 
     const status = result.response.status;
