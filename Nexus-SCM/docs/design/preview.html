@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexus SCM · 调拨设计样例</title><link rel="stylesheet" href="nexus.css">
+<style>
+.ns-nav{padding:24px 14px}.ns-nav div{margin:7px 0;padding:10px 14px;border-radius:8px}.brand{color:white;font-size:21px;margin-bottom:32px!important}.sel{color:#65efcf;background:#164440}
+small,.dim{color:var(--sub)}.ns-grid b{display:block;font-size:28px;line-height:1.5;font-variant-numeric:tabular-nums}.mark{color:var(--primary)}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+button{border:0;background:var(--primary);padding:9px 16px;color:white;border-radius:8px;font:inherit;cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px;border-bottom:1px solid var(--line)}th{background:var(--bg);color:var(--sub)}
+.tag{color:#915000;background:#fff2d6;padding:4px 9px;border-radius:6px}
+.bar{height:12px;display:flex;overflow:hidden;border-radius:6px;margin:18px 0 10px}
+.bar span{background:#008779;width:57.14286%}.bar i{background:#ce8421;width:4.28571%}.bar em{background:#4876b0;flex:1}
+dialog{width:min(420px,94vw);border:0;border-radius:12px;padding:24px;color:var(--ink)}dialog::backdrop{background:#101e3080}
+@media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}td{display:flex;justify-content:space-between;padding:10px 0}td:before{content:attr(data-title);color:var(--sub)}.ns-grid b{font-size:23px}}
+</style>
+<aside class="ns-nav"><div class="brand"><b>NEXUS</b> SCM</div><div>智能工作台</div><div>供应链控制塔</div><div>风险监控</div><div>供应商管理</div><div>采购与订单</div><div class="sel">库存管理</div><div>物流运输</div><div>智能决策</div><div>AI 中心</div><div>业务价值</div><div>数据中心</div><div>系统管理</div></aside>
+<main class="ns-shell"><header class="ns-top"><b>库存管理　/　库存调拨</b><span>华东工厂 · 演示</span></header>
+<article class="ns-body"><div class="row"><h1>调拨单 M-700</h1><button onclick="document.querySelector('dialog').showModal()">核对数量</button></div><p class="dim">MCU-3201　·　苏州仓 → 上海仓　·　单位为件</p>
+<div class="ns-grid"><div class="ns-card">累计发出<b>700</b></div><div class="ns-card">累计实收<b class="mark">400</b></div><div class="ns-card">确认损耗<b>30</b></div><div class="ns-card">剩余在途<b>270</b></div></div>
+<section class="ns-card"><h2>发运去向</h2><div class="bar" aria-hidden="true"><span></span><i></i><em></em></div><div class="row"><span>实收 57.1%</span><span>损耗 4.3%</span><span>在途 38.6%</span></div></section>
+<section class="ns-card" style="margin-top:16px"><h2>收货与检验</h2><table><thead><tr><th>回执行</th><th>状态</th><th class="ns-num">实收</th><th class="ns-num">放行</th><th class="ns-num">新增可用</th></tr></thead><tbody><tr><td data-title="回执行">RCV-406-01</td><td data-title="状态"><span class="tag">待检验</span></td><td class="ns-num" data-title="实收">400</td><td class="ns-num" data-title="放行">0</td><td class="ns-num" data-title="新增可用">0</td></tr></tbody></table><p class="dim">400 件已签收，待质检放行后计入可用库存。</p></section></article></main>
+<dialog aria-label="数量核对"><h2>数量核对</h2><p>发出 700 − 实收 400 − 损耗 30 − 直接退回 0 = 在途 270 件。</p><p>本次仅核对数量，不改变库存。</p><form method="dialog"><button autofocus>关闭</button></form></dialog></html>
