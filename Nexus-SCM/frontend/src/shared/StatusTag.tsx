@@ -43,6 +43,8 @@ const STYLES: Record<string, StatusStyle> = {
   closed: { label: "已关闭", color: "#536479", background: "#EEF1F5" },
   active: { label: "已启用", color: "#147541", background: "#E3F4EC" },
   disabled: { label: "已停用", color: "#B42336", background: "#FBE6EA" },
+  allow: { label: "允许", color: "#147541", background: "#E3F4EC" },
+  deny: { label: "拒绝", color: "#B42336", background: "#FBE6EA" },
 };
 
 const LABEL_ONLY: Record<string, string> = {

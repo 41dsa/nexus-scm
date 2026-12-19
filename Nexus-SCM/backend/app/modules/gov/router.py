@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.modules.gov.audits import router as audits_router
 from app.modules.gov.batches import router as batches_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
@@ -18,3 +19,4 @@ router.include_router(users_router)
 router.include_router(files_router)
 router.include_router(batches_router)
 router.include_router(events_router)
+router.include_router(audits_router)

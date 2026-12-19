@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { Card, Descriptions } from "antd";
+import { Button, Card, Descriptions } from "antd";
 import { useApi, useSession } from "../auth/SessionContext";
 import { detailQueryKey } from "../app/queryKeys";
 import { PageHeader } from "../shared/PageHeader";
@@ -22,6 +22,19 @@ export function JobStatusPage() {
   const { jobId } = useParams();
   const api = useApi();
   const session = useSession();
+
+  const downloadMutation = useMutation({
+    mutationFn: async (fileId: string) => {
+      const result = await api.get("/files/{file_id}/download", { path: { file_id: fileId } });
+      if (result.error || !result.data) {
+        throw new Error(result.error?.message ?? "无法获取下载地址");
+      }
+      return result.data;
+    },
+    onSuccess: (data) => {
+      window.open(data.download_url, "_blank", "noopener");
+    },
+  });
 
   const query = useQuery({
     queryKey: detailQueryKey({
@@ -85,6 +98,19 @@ export function JobStatusPage() {
             <Descriptions.Item label="关联号">
               <code>{query.data.data.trace}</code>
             </Descriptions.Item>
+            {query.data.data.file_id ? (
+              <Descriptions.Item label="结果文件">
+                <Button
+                  loading={downloadMutation.isPending}
+                  onClick={() => {
+                    const fid = query.data?.ok ? query.data.data.file_id : undefined;
+                    if (fid) downloadMutation.mutate(fid);
+                  }}
+                >
+                  下载文件 {query.data.data.file_id}
+                </Button>
+              </Descriptions.Item>
+            ) : null}
           </Descriptions>
         </Card>
       ) : null}

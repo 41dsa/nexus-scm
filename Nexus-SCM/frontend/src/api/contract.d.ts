@@ -9409,6 +9409,11 @@ export interface components {
              * @example digest-01
              */
             digest: string;
+            /**
+             * Format: date-time
+             * @description 记录创建时间
+             */
+            created_at?: string;
         };
         AuditsRowPage: {
             /** @description 当前页数据 */
@@ -20295,7 +20300,8 @@ export interface operations {
                      *           "operation": "示例",
                      *           "decision": "allow",
                      *           "trace": "tr-001",
-                     *           "digest": "digest-01"
+                     *           "digest": "digest-01",
+                     *           "created_at": "2026-12-20T09:00:00+08:00"
                      *         }
                      *       ],
                      *       "trace": "tr-001",
