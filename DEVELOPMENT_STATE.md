@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 25（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P24、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P24 已完成，待提交后进入下一项） |
-| 下一项 | P44 AI 中心 / 智能体管理（另有 P47/P50/P51/P11/P27/P30/P33/P35/P55/P62/P22/P32/P06 可开始） |
+| 已完成 | 26（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P24、P28、P29、P34、P44、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P44 已完成，待提交后进入下一项） |
+| 下一项 | P47 AI 中心 / 企业知识库（另有 P50/P51/P11/P27/P30/P33/P35/P48/P55/P45/P62/P22/P32/P06 可开始） |
 
 ## 已完成任务
 
@@ -41,6 +41,7 @@
 | P08 | 供应链控制塔 / 指标分析 | OTIF 口径/签收来源/到期范围/排除条件、多行整单齐套与分批签收集齐套时刻、目标偏差百分点、跨期趋势与口径可比性及变动日期、分母明细含到期未签收订单、无到期订单不适用不报满分；真实页面与 Playwright 三宽度截图 |
 | P14 | 风险监控 / 预警规则 | 阈值/方向/包含关系/滞回区与恢复值校验、发布前强制历史回放、去重命中与已裁定误报、连续命中合并追加证据、恢复复发关联前案、发布/停用/回退历史与旧版自动停止；真实页面与 Playwright 三宽度截图 |
 | P24 | 采购与订单 / 订单履约 | 订单头去重笔数与客户筛选、去重风险数量并集与未交量封顶、部分取消调整、报告币种与指定汇率日折算、缺当日汇率保留原币且不给不完整合计、金额字段脱敏；真实页面与 Playwright 三宽度截图 |
+| P44 | AI 中心 / 智能体管理 | 目录职责/责任组织/允许工具/启停状态、成功失败与失败率/费用趋势、手动运行授权只读工具与预算熔断、停用与定时触发阻断、在途与已发动作保留对账；真实页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -48,19 +49,19 @@
 
 ## 下一项任务
 
-**P44 AI 中心 / 智能体管理**（依赖 F05 F09，已就绪）
+**P47 AI 中心 / 企业知识库**（依赖 F05 F09 F06，已就绪）
 
-验收要点：AI-007 至 AI-011。停用后定时任务不再启动，已发动作保留对账。
+验收要点：AI-024 至 AI-029。撤回后不得再进入新答案，历史引用显示已失效。
 
 建议步骤：
 
-1. `python3 task.py P44`，按需读取 `/agents`、`/agents/run`、`/agents/pause`、`/agent-config`、`/agent-config/save|publish|rollback`、`/runs`、`/runs/replay|export` 契约与 `ai.agent`、`ai.run`、`ai.evaluation`、`ai.workflow_revision` 等表及 docs/DESIGN_SYSTEM.md / 原型。
-2. 复用 F09 的隔离网关、工具白名单、费用熔断、降级与审计能力；智能体身份为服务身份/触发策略与成本上限，停用/暂停后定时触发不再启动但已发动作通过决策动作发件箱与回执继续对账。
-3. 注意 `ai.agent` 缺 state 字段的实际数据库现状，如需要请通过迁移或配置 JSON 显式解决并保持契约一致；补后端测试、前端页面与 Playwright 三宽度截图 `docs/evidence/P44/`。
+1. `python3 task.py P47`，按需读取 `/knowledge*` 契约与 `ai.doc`、`ai.chunk`、`ai.cite`、`gov.file_ref` 表及 docs/DESIGN_SYSTEM.md / 原型。
+2. 复用 F06 文件下载/扫描与 F09 授权检索 `authorized_sources`、引用复核 `recheck_run_citations`/`invalidate_doc_citations` 与 `ai.doc` 有效区间；录入、复审（禁止自审）、撤回与历史引用失效需真实持久化并记录审计。
+3. 前端实现知识库列表/筛选/详情抽屉/录入/复审/撤回与历史引用失效展示；补后端测试和 Playwright 三宽度截图到 `docs/evidence/P47/`。
 
 关键前置事实：
 
-- AI 网关核心：`app/core/ai_gateway.py`、`ai_knowledge.py`、`isolation.py`；任务与幂等：`app/core/jobs.py`、`idempotency.py`。
+- 授权检索与引用复核：`app/core/ai_knowledge.py`；来源授权：`app/core/deps.py`；文件：`app/modules/gov/files.py`。
 - 演示管理员权限需按契约 x-permission 增补并重跑种子。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
@@ -76,7 +77,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 908.61 kB（gzip 292.73 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，179 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P24 4 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: uv run pytest` | 通过，182 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P24 4 + P44 3 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |

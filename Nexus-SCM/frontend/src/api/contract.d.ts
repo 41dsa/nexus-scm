@@ -7872,6 +7872,35 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            responsibility?: string;
+            /** Format: uuid */
+            org_id?: string;
+            /** Format: uuid */
+            identity_id?: string;
+            allowed_tools?: string[];
+            budget?: string;
+            currency?: string;
+            total_cost?: string;
+            total_tokens?: number;
+            run_count?: number;
+            success_count?: number;
+            failed_count?: number;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            paused_at?: string;
+            pause_reason?: string;
+            recent_runs?: {
+                /** Format: uuid */
+                id: string;
+                model: string;
+                outcome: string;
+                tokens: number;
+                /** Format: date-time */
+                created_at: string;
+                cost?: string;
+                currency?: string;
+            }[];
         };
         AgentsRowPage: {
             /** @description 当前页数据 */

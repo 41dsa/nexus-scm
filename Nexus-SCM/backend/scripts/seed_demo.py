@@ -982,6 +982,102 @@ def seed_data(engine) -> None:
                             "end_at": datetime(2027, 1, 10, tzinfo=UTC),
                         },
                     )
+        # P44 智能体管理演示：来源身份、职责、工具白名单、启停状态与运行费用（模拟数据）
+        demo_agents = [
+            (
+                "00000000-0000-0000-0000-0000000000e1",
+                demo.ACCOUNTS_BY_KEY["planner"].person_id,
+                "缺料分析智能体",
+                1,
+                {
+                    "org_id": str(demo.ORG_HUADONG),
+                    "state": "active",
+                    "duty": "每日检查库存覆盖并识别缺料风险",
+                    "allowed_tools": ["inventory_overview", "task_overview"],
+                    "schedule": "0 6 * * *",
+                    "zone": "Asia/Shanghai",
+                },
+                "1.0",
+                "CNY",
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000e2",
+                demo.ACCOUNTS_BY_KEY["buyer"].person_id,
+                "订单延期巡检智能体",
+                1,
+                {
+                    "org_id": str(demo.ORG_HUADONG),
+                    "state": "paused",
+                    "duty": "巡检采购与订单履约延期风险",
+                    "allowed_tools": ["task_overview"],
+                    "schedule": "0 8 * * *",
+                    "zone": "Asia/Shanghai",
+                    "paused_at": "2026-12-18T08:00:00+00:00",
+                    "pause_reason": "模型输出待复核，人工暂停",
+                },
+                "0.5",
+                "CNY",
+            ),
+        ]
+        for agent_id, identity_id, name, rev, trigger_rule, budget, currency in demo_agents:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.agent
+                      (tenant_id, id, identity_id, name, rev, trigger_rule, budget, currency)
+                    VALUES (:t, :id, :identity, :name, :rev, CAST(:trigger_rule AS jsonb),
+                            :budget, :currency)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET identity_id = EXCLUDED.identity_id,
+                        name = EXCLUDED.name,
+                        rev = EXCLUDED.rev,
+                        trigger_rule = EXCLUDED.trigger_rule,
+                        budget = EXCLUDED.budget,
+                        currency = EXCLUDED.currency
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": agent_id,
+                    "identity": str(identity_id),
+                    "name": name,
+                    "rev": rev,
+                    "trigger_rule": json.dumps(trigger_rule, ensure_ascii=False),
+                    "budget": budget,
+                    "currency": currency,
+                },
+            )
+        demo_runs = [
+            ("00000000-0000-0000-0000-0000000000e3", "ok", "0.12", 120, "2026-12-17T02:00:00+00:00"),
+            ("00000000-0000-0000-0000-0000000000e4", "ok", "0.08", 80, "2026-12-18T02:00:00+00:00"),
+            ("00000000-0000-0000-0000-0000000000e5", "failed", "0.05", 50, "2026-12-19T02:00:00+00:00"),
+            ("00000000-0000-0000-0000-0000000000e6", "ok", "0.15", 150, "2026-12-20T02:00:00+00:00"),
+        ]
+        for run_id, outcome, cost, tokens, created_text in demo_runs:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.run
+                      (tenant_id, id, created_at, agent_id, actor_id, snapshot_id, model,
+                       config_hash, cost, currency, tokens, outcome, answer)
+                    VALUES (:t, :id, :created_at, :agent, :actor, :snap, 'mock/nexus-1',
+                            'demo-agent-config-hash', :cost, 'CNY', :tokens, :outcome, :answer)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": run_id,
+                    "created_at": datetime.fromisoformat(created_text),
+                    "agent": demo_agents[0][0],
+                    "actor": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                    "snap": policy_snapshot_id,
+                    "cost": cost,
+                    "tokens": tokens,
+                    "outcome": outcome,
+                    "answer": "已基于授权只读工具汇总库存覆盖与缺料风险。" if outcome == "ok" else None,
+                },
+            )
         conn.commit()
 
 

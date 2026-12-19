@@ -1035,3 +1035,9 @@ body {
   margin: 0 0 10px;
   font-size: 16px;
 }
+
+.agent-tool-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
