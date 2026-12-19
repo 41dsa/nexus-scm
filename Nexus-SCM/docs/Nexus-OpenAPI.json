@@ -25012,12 +25012,133 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Accepted"
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "preview": {
+                      "type": "object",
+                      "properties": {
+                        "preview_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "digest": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "org_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "parent_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "valid_from": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "member_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "person_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "identity_key": {
+                                "type": "string"
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "person_id",
+                              "identity_key"
+                            ]
+                          }
+                        },
+                        "open_tasks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "open_orders": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "descendant_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "preview_id",
+                        "digest",
+                        "org_id",
+                        "parent_id",
+                        "valid_from",
+                        "expires_at",
+                        "member_count",
+                        "members",
+                        "open_tasks",
+                        "open_orders",
+                        "descendant_count"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "job_id",
+                    "state",
+                    "trace",
+                    "preview"
+                  ]
                 },
                 "example": {
                   "job_id": "00000000-0000-4000-8000-d697ea386942",
                   "state": "queued",
-                  "trace": "tr-001"
+                  "trace": "tr-001",
+                  "preview": {
+                    "preview_id": "00000000-0000-4000-8000-b80bb7740288",
+                    "digest": "sha256:preview",
+                    "org_id": "00000000-0000-4000-8000-9cf869aa4e42",
+                    "parent_id": "00000000-0000-4000-8000-a8452ca7c131",
+                    "valid_from": "2026-12-20T09:00:00+08:00",
+                    "expires_at": "2026-12-20T09:30:00+08:00",
+                    "member_count": 1,
+                    "members": [
+                      {
+                        "person_id": "00000000-0000-4000-8000-a8452ca7c131",
+                        "identity_key": "demo-buyer"
+                      }
+                    ],
+                    "open_tasks": 0,
+                    "open_orders": 0,
+                    "descendant_count": 0
+                  }
                 }
               }
             }

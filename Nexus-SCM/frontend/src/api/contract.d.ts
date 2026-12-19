@@ -19763,10 +19763,56 @@ export interface operations {
                      * @example {
                      *       "job_id": "00000000-0000-4000-8000-d697ea386942",
                      *       "state": "queued",
-                     *       "trace": "tr-001"
+                     *       "trace": "tr-001",
+                     *       "preview": {
+                     *         "preview_id": "00000000-0000-4000-8000-b80bb7740288",
+                     *         "digest": "sha256:preview",
+                     *         "org_id": "00000000-0000-4000-8000-9cf869aa4e42",
+                     *         "parent_id": "00000000-0000-4000-8000-a8452ca7c131",
+                     *         "valid_from": "2026-12-20T09:00:00+08:00",
+                     *         "expires_at": "2026-12-20T09:30:00+08:00",
+                     *         "member_count": 1,
+                     *         "members": [
+                     *           {
+                     *             "person_id": "00000000-0000-4000-8000-a8452ca7c131",
+                     *             "identity_key": "demo-buyer"
+                     *           }
+                     *         ],
+                     *         "open_tasks": 0,
+                     *         "open_orders": 0,
+                     *         "descendant_count": 0
+                     *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["Accepted"];
+                    "application/json": {
+                        /** Format: uuid */
+                        job_id: string;
+                        /** @enum {string} */
+                        state: "queued";
+                        trace: string;
+                        preview: {
+                            /** Format: uuid */
+                            preview_id: string;
+                            digest: string;
+                            /** Format: uuid */
+                            org_id: string;
+                            /** Format: uuid */
+                            parent_id: string;
+                            /** Format: date-time */
+                            valid_from: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                            member_count: number;
+                            members: {
+                                /** Format: uuid */
+                                person_id: string;
+                                identity_key: string;
+                            }[];
+                            open_tasks: number;
+                            open_orders: number;
+                            descendant_count: number;
+                        };
+                    };
                 };
             };
             400: components["responses"]["E400"];

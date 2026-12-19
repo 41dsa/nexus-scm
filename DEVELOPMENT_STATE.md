@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 9（F01、F02、F03、F04、F05、F06、P59、P60、P63） |
-| 进行中 | 无（P60 已完成，待提交后进入下一项） |
-| 下一项 | F07 审批与外部动作内核（或 F09/P03/P04/P61 等可开始项） |
+| 已完成 | 10（F01、F02、F03、F04、F05、F06、P59、P60、P61、P63） |
+| 进行中 | 无（P61 已完成，待提交后进入下一项） |
+| 下一项 | F07 审批与外部动作内核（或 F09/P03/P04/P62 等可开始项） |
 
 ## 已完成任务
 
@@ -24,6 +24,7 @@
 | F06 | 数据接入与快照服务 | 文件上传/扫描/受控下载（签名短链逐次鉴权）、批次开闭与游标推进、承诺/库存/运段/生产/订单/签收/凭证事件去重与修订规则、历史快照封存发布与重放 |
 | P63 | 系统管理 / 审计日志 | GET /audits 筛选/游标分页/关联号还原、POST /audits/export 受控 CSV 导出与导出审计、删除审计拒绝并留痕；真实前端页面与 Playwright 三宽度截图 |
 | P60 | 系统管理 / 角色权限 | GET /permissions、/permissions/grant 组织边界与有效期、/permissions/preview 差异与兼岗提示、/permissions/revoke 立即撤权；真实前端页面与 Playwright 三宽度截图 |
+| P61 | 系统管理 / 组织架构 | GET /organizations、/organizations/create、/preview 影响预览与摘要、/move 防环与摘要漂移校验、/close 交接前置；真实前端页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -60,7 +61,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，106 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6） |
+| `backend: uv run pytest` | 通过，110 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
