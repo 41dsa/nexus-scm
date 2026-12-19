@@ -4631,6 +4631,92 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 是否适用；分母为 0 时为 false，result 缺失且界面显示不适用 */
+            applicable?: boolean;
+            /** @description 适用性说明，不适用时给出原因 */
+            applicability_note?: string;
+            /**
+             * Format: date
+             * @description 业务期（自然月月初日期）
+             */
+            period?: string;
+            /** @description 目标值 */
+            target?: string;
+            /** @description 实际值与目标的百分点差（当前值 - 目标值） */
+            deviation_pp?: string;
+            /** @description 口径版本 */
+            definition_version?: string;
+            /**
+             * Format: date
+             * @description 口径生效日
+             */
+            definition_effective_from?: string;
+            /** @description 分母明细总数 */
+            detail_total?: number;
+            /** @description 分母明细是否因上限截断 */
+            detail_truncated?: boolean;
+            basis?: {
+                source?: string;
+                snapshot_id?: string;
+                dimensions?: string;
+                definition?: string;
+                definition_version?: string;
+                effective_from?: string;
+                timezone?: string;
+                /** @description 签收来源 */
+                sign_source?: string;
+                /** @description 到期范围 */
+                due_scope?: string;
+                exclusions?: string[];
+            };
+            denominator_details?: {
+                /** Format: uuid */
+                order_id: string;
+                order_no: string;
+                customer: string;
+                /** Format: date-time */
+                due_at: string;
+                /**
+                 * @description on_time 按期足量；late 逾期齐套；partial 部分签收；unsigned 未签收
+                 * @enum {string}
+                 */
+                status: "on_time" | "late" | "partial" | "unsigned";
+                order_qty: string;
+                signed_qty: string;
+                missing_qty: string;
+                lines: {
+                    /** Format: uuid */
+                    line_id: string;
+                    /** Format: date-time */
+                    due_at: string;
+                    qty: string;
+                    signed_qty: string;
+                    /** Format: date-time */
+                    complete_at: string | null;
+                    on_time: boolean;
+                }[];
+            }[];
+            comparison?: {
+                /** Format: uuid */
+                base_id: string;
+                /** Format: date */
+                base_period: string;
+                base_metric_code: string;
+                base_definition_version: string;
+                /** Format: date */
+                base_effective_from: string;
+                base_applicable: boolean;
+                base_result?: string;
+                current_definition_version: string;
+                /** Format: date */
+                current_effective_from: string;
+                comparable: boolean;
+                reason?: string;
+                /** Format: date */
+                change_date?: string;
+                /** @description 与基期结果的百分点差 */
+                difference_pp?: string;
+            };
         };
         IndicatorsRowPage: {
             /** @description 当前页数据 */
@@ -4659,6 +4745,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            /** @description OTIF 跨期趋势（按业务期升序） */
+            trend?: components["schemas"]["IndicatorsTrendPoint"][];
         };
         NodesRow: {
             /**
@@ -9532,6 +9620,23 @@ export interface components {
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
         };
+        IndicatorsTrendPoint: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            period: string;
+            metric_code: string;
+            numerator: string;
+            denominator: string;
+            result?: string;
+            applicable: boolean;
+            target: string;
+            deviation_pp?: string;
+            applicability_note?: string;
+            definition_version: string;
+            /** Format: date */
+            definition_effective_from: string;
+        };
     };
     responses: {
         /** @description 参数格式错误 */
@@ -10710,6 +10815,8 @@ export interface operations {
                 period?: string;
                 /** @description compare_id */
                 compare_id?: string;
+                /** @description 返回以所选业务期结尾的最近 N 个自然月 OTIF 趋势；0 表示不返回趋势 */
+                history_months?: number;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

@@ -230,6 +230,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "master-data.disable",
             "inventory.read",
             "inventory.correct",
+            "indicators.read",
             "inventory-health.read",
             "suppliers.read",
             "suppliers.register",

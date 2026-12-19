@@ -10,7 +10,7 @@ async function loginAsDirector(page: Page): Promise<void> {
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: "以供应链总监身份登录" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("个人工作台");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("个人工作台 WORKSPACE");
 }
 
 function collectConsoleErrors(page: Page): string[] {

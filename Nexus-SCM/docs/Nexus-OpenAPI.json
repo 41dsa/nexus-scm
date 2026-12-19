@@ -2690,6 +2690,18 @@
               "format": "uuid"
             },
             "description": "compare_id"
+          },
+          {
+            "name": "history_months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24,
+              "default": 0
+            },
+            "description": "返回以所选业务期结尾的最近 N 个自然月 OTIF 趋势；0 表示不返回趋势"
           }
         ],
         "security": [
@@ -31593,6 +31605,290 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "applicable": {
+            "type": "boolean",
+            "description": "是否适用；分母为 0 时为 false，result 缺失且界面显示不适用"
+          },
+          "applicability_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "适用性说明，不适用时给出原因"
+          },
+          "period": {
+            "type": "string",
+            "format": "date",
+            "description": "业务期（自然月月初日期）"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "目标值"
+          },
+          "deviation_pp": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "实际值与目标的百分点差（当前值 - 目标值）"
+          },
+          "definition_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "口径版本"
+          },
+          "definition_effective_from": {
+            "type": "string",
+            "format": "date",
+            "description": "口径生效日"
+          },
+          "detail_total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "分母明细总数"
+          },
+          "detail_truncated": {
+            "type": "boolean",
+            "description": "分母明细是否因上限截断"
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "snapshot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "dimensions": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "definition": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "definition_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "effective_from": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "timezone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "sign_source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "description": "签收来源"
+              },
+              "due_scope": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "description": "到期范围"
+              },
+              "exclusions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "maxItems": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "denominator_details": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "order_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "order_no": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "customer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "due_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "on_time",
+                    "late",
+                    "partial",
+                    "unsigned"
+                  ],
+                  "description": "on_time 按期足量；late 逾期齐套；partial 部分签收；unsigned 未签收"
+                },
+                "order_qty": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                },
+                "signed_qty": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                },
+                "missing_qty": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                },
+                "lines": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "line_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "due_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "qty": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                      },
+                      "signed_qty": {
+                        "type": "string",
+                        "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                      },
+                      "complete_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
+                      },
+                      "on_time": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "line_id",
+                      "due_at",
+                      "qty",
+                      "signed_qty",
+                      "complete_at",
+                      "on_time"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "order_id",
+                "order_no",
+                "customer",
+                "due_at",
+                "status",
+                "order_qty",
+                "signed_qty",
+                "missing_qty",
+                "lines"
+              ]
+            }
+          },
+          "comparison": {
+            "type": "object",
+            "properties": {
+              "base_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "base_period": {
+                "type": "string",
+                "format": "date"
+              },
+              "base_metric_code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "base_definition_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "base_effective_from": {
+                "type": "string",
+                "format": "date"
+              },
+              "base_applicable": {
+                "type": "boolean"
+              },
+              "base_result": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+              },
+              "current_definition_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "current_effective_from": {
+                "type": "string",
+                "format": "date"
+              },
+              "comparable": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "change_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "difference_pp": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+                "description": "与基期结果的百分点差"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "base_id",
+              "base_period",
+              "base_metric_code",
+              "base_definition_version",
+              "base_effective_from",
+              "base_applicable",
+              "current_definition_version",
+              "current_effective_from",
+              "comparable"
+            ]
           }
         },
         "additionalProperties": false,
@@ -31661,6 +31957,14 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "trend": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/IndicatorsTrendPoint"
+            },
+            "description": "OTIF 跨期趋势（按业务期升序）"
           }
         },
         "additionalProperties": false,
@@ -43786,6 +44090,73 @@
           "as_of",
           "stale",
           "redacted"
+        ]
+      },
+      "IndicatorsTrendPoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "metric_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "numerator": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "denominator": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "result": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "deviation_pp": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "applicability_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "definition_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "definition_effective_from": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "period",
+          "metric_code",
+          "numerator",
+          "denominator",
+          "applicable",
+          "target",
+          "definition_version",
+          "definition_effective_from"
         ]
       }
     },

@@ -12,6 +12,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
@@ -483,6 +484,112 @@ def seed_data(engine) -> None:
                 "actual": valid_from + timedelta(days=3, hours=2),
             },
         )
+        # P08 指标分析演示：2026-07 至 2026-12 的销售订单/行/签收数据（全部为模拟数据）
+        zone = ZoneInfo("Asia/Shanghai")
+        indicator_orders = [
+            ("SO-DEMO-2026-07-01", "客户甲", "2026-07-05 10:00", 100, [("100", "2026-07-04 09:00")]),
+            ("SO-DEMO-2026-07-02", "客户乙", "2026-07-20 10:00", 50, [("50", "2026-07-19 16:00")]),
+            ("SO-DEMO-2026-08-01", "客户甲", "2026-08-08 10:00", 80, [("80", "2026-08-07 15:00")]),
+            ("SO-DEMO-2026-08-02", "客户丙", "2026-08-18 10:00", 50, []),
+            ("SO-DEMO-2026-09-01", "客户乙", "2026-09-06 10:00", 60, [("60", "2026-09-05 14:00")]),
+            (
+                "SO-DEMO-2026-09-02",
+                "客户丁",
+                "2026-09-15 10:00",
+                40,
+                [("40", "2026-09-16 09:00")],
+            ),
+            ("SO-DEMO-2026-10-01", "客户甲", "2026-10-08 10:00", 70, [("70", "2026-10-07 16:00")]),
+            (
+                "SO-DEMO-2026-10-02",
+                "客户丙",
+                "2026-10-14 10:00",
+                60,
+                [("30", "2026-10-13 10:00"), ("30", "2026-10-14 09:00")],
+            ),
+            (
+                "SO-DEMO-2026-10-03",
+                "客户丁",
+                "2026-10-22 10:00",
+                25,
+                [("25", "2026-10-22 11:00")],
+            ),
+            ("SO-DEMO-2026-11-01", "客户甲", "2026-11-05 10:00", 50, [("50", "2026-11-04 15:00")]),
+            (
+                "SO-DEMO-2026-11-02",
+                "客户乙",
+                "2026-11-12 10:00",
+                50,
+                [("30", "2026-11-11 10:00"), ("20", "2026-11-12 09:00")],
+            ),
+            ("SO-DEMO-2026-11-03", "客户丙", "2026-11-18 10:00", 30, [("15", "2026-11-17 10:00")]),
+            ("SO-DEMO-2026-11-04", "客户丁", "2026-11-24 10:00", 20, []),
+            ("SO-DEMO-2026-12-01", "客户甲", "2026-12-05 10:00", 60, [("60", "2026-12-04 16:00")]),
+            ("SO-DEMO-2026-12-02", "客户乙", "2026-12-10 10:00", 45, [("45", "2026-12-09 11:00")]),
+            ("SO-DEMO-2026-12-03", "客户丙", "2026-12-15 10:00", 30, [("20", "2026-12-14 12:00")]),
+        ]
+        for order_no, customer, due_text, line_qty, pods_spec in indicator_orders:
+            sales_id = uuid5(NAMESPACE_URL, f"nexus-sales:{order_no}")
+            line_id = uuid5(NAMESPACE_URL, f"nexus-sales-line:{order_no}:1")
+            due_at = datetime.strptime(due_text, "%Y-%m-%d %H:%M").replace(tzinfo=zone)
+            signed_total = sum(int(pod[0]) for pod in pods_spec)
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.sales
+                      (tenant_id, id, org_id, customer, period, order_no)
+                    VALUES (:t, :id, :org, :customer, :period, :order_no)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(sales_id),
+                    "org": str(demo.ORG_HUADONG),
+                    "customer": customer,
+                    "period": due_text[:7] + "-01",
+                    "order_no": order_no,
+                },
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.line
+                      (tenant_id, id, sales_id, material_id, seq, due_at, qty, open_qty)
+                    VALUES (:t, :id, :sales, :mat, 1, :due_at, :qty, :open_qty)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(line_id),
+                    "sales": str(sales_id),
+                    "mat": str(demo.MATERIAL_ID),
+                    "due_at": due_at,
+                    "qty": str(line_qty),
+                    "open_qty": max(0, line_qty - signed_total),
+                },
+            )
+            for pod_index, (pod_qty, signed_text) in enumerate(pods_spec, start=1):
+                signed_at = datetime.strptime(signed_text, "%Y-%m-%d %H:%M").replace(tzinfo=zone)
+                pod_id = uuid5(NAMESPACE_URL, f"nexus-sales-pod:{order_no}:{pod_index}")
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO plan.pod (tenant_id, id, line_id, external, qty, signed_at)
+                        VALUES (:t, :id, :line, :ext, :qty, :signed_at)
+                        ON CONFLICT (tenant_id, id) DO NOTHING
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(pod_id),
+                        "line": str(line_id),
+                        "ext": f"POD-DEMO-{order_no}-{pod_index}",
+                        "qty": pod_qty,
+                        "signed_at": signed_at,
+                    },
+                )
         conn.commit()
 
 

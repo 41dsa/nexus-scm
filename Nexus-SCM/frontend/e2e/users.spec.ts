@@ -57,7 +57,7 @@ test("管理员查看用户列表：筛选、行键盘打开抽屉、停用影�
 test("无用户管理权限的账号看不到菜单且深链被接口拒绝", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await login(page, "采购经理");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("个人工作台");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("个人工作台 WORKSPACE");
   await expect(page.getByRole("navigation", { name: "主导航" }).getByText("系统管理")).toHaveCount(0);
 
   await page.goto("/p/59");
