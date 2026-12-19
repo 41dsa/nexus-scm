@@ -79,7 +79,7 @@ def retrieve_authorized_sources(
             FROM ai.doc d
             JOIN ai.chunk c ON c.tenant_id = d.tenant_id AND c.doc_id = d.id
             WHERE d.tenant_id = :tenant AND d.org_id = :org
-              AND d.reviewer_id IS NOT NULL
+              AND d.reviewer_id IS NOT NULL AND d.state = 'active'
               AND d.valid_from <= :now
               AND (d.valid_to IS NULL OR d.valid_to > :now)
             ORDER BY d.id, c.seq
@@ -122,7 +122,7 @@ def _authorized_doc_ids(
             """
             SELECT id FROM ai.doc
             WHERE tenant_id = :tenant AND org_id = :org
-              AND reviewer_id IS NOT NULL
+              AND reviewer_id IS NOT NULL AND state = 'active'
               AND valid_from <= :now
               AND (valid_to IS NULL OR valid_to > :now)
               AND id = ANY(CAST(:ids AS uuid[]))
@@ -187,7 +187,7 @@ def recheck_run_citations(
                     WHERE d.tenant_id = c.tenant_id
                       AND d.id = c.doc_id
                       AND d.org_id = :org
-                      AND d.reviewer_id IS NOT NULL
+                      AND d.reviewer_id IS NOT NULL AND d.state = 'active'
                       AND d.valid_from <= :now
                       AND (d.valid_to IS NULL OR d.valid_to > :now)
               )

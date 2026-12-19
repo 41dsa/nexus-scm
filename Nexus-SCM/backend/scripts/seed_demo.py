@@ -1078,6 +1078,230 @@ def seed_data(engine) -> None:
                     "answer": "已基于授权只读工具汇总库存覆盖与缺料风险。" if outcome == "ok" else None,
                 },
             )
+        # P47 企业知识库演示：演示文件、生效/到期/撤回/待审文档与历史引用（模拟数据）
+        from app.core.storage import LocalObjectStore, compute_checksum
+
+        knowledge_file_id = "00000000-0000-0000-0000-0000000000f3"
+        knowledge_texts = {
+            "00000000-0000-0000-0000-0000000000f4": (
+                "库存覆盖口径：可用库存低于安全覆盖天数时进入缺料核查，必须引用快照与签收记录。"
+            ),
+            "00000000-0000-0000-0000-0000000000f5": (
+                "旧版补货规则：已到期，不再参与检索，请到期复审或建立新修订。"
+            ),
+            "00000000-0000-0000-0000-0000000000f6": (
+                "召回口径旧政策：已撤回资料不得再进入新答案，历史引用显示失效。"
+            ),
+            "00000000-0000-0000-0000-0000000000f7": (
+                "新政策草稿：紧急调拨需先核验可用库存；待审核通过后进入检索索引。"
+            ),
+        }
+        file_text = "库存覆盖口径：可用库存低于安全覆盖天数时进入缺料核查。\n\n新政策草稿：紧急调拨需先核验可用库存。"
+        file_bytes = file_text.encode("utf-8")
+        file_digest = compute_checksum(file_bytes)
+        LocalObjectStore().put_bytes(knowledge_file_id, file_bytes)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.file_ref
+                  (tenant_id, id, org_id, object_key, digest, classification, retain_until, legal_hold)
+                VALUES (:t, :id, :org, :key, :digest, 'internal', '2027-12-31', false)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET digest = EXCLUDED.digest, object_key = EXCLUDED.object_key
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": knowledge_file_id,
+                "org": str(demo.ORG_HUADONG),
+                "key": f"{demo.TENANT_ID}/{demo.ORG_HUADONG}/{knowledge_file_id}",
+                "digest": file_digest,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.job
+                  (tenant_id, org_id, actor_id, job_key, kind, state, attempts)
+                VALUES (:t, :org, :actor, :key, 'files.scan', 'succeeded', 1)
+                ON CONFLICT (tenant_id, job_key) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "org": str(demo.ORG_HUADONG),
+                "actor": str(demo.ACCOUNTS_BY_KEY["admin"].person_id),
+                "key": f"files.scan:{knowledge_file_id}",
+            },
+        )
+        knowledge_docs = [
+            (
+                "00000000-0000-0000-0000-0000000000f4",
+                "SOP-库存覆盖-01",
+                1,
+                "2026-12-01T00:00:00+00:00",
+                "2027-06-30T00:00:00+00:00",
+                "active",
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+                demo.ACCOUNTS_BY_KEY["director"].person_id,
+                "2026-12-01T01:00:00+00:00",
+                "内容核对通过",
+                None,
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000f5",
+                "SOP-旧版补货-01",
+                1,
+                "2026-01-01T00:00:00+00:00",
+                "2026-11-30T00:00:00+00:00",
+                "active",
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+                demo.ACCOUNTS_BY_KEY["director"].person_id,
+                "2026-01-01T01:00:00+00:00",
+                "历史版本已到期",
+                None,
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000f6",
+                "SOP-召回口径-01",
+                1,
+                "2026-01-01T00:00:00+00:00",
+                "2026-12-05T00:00:00+00:00",
+                "revoked",
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+                demo.ACCOUNTS_BY_KEY["director"].person_id,
+                "2026-01-01T01:00:00+00:00",
+                "内容核对通过",
+                "2026-12-05T00:00:00+00:00",
+                "政策文件撤回",
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000f7",
+                "SOP-新政策草稿-01",
+                1,
+                "2026-12-20T00:00:00+00:00",
+                "2027-12-31T00:00:00+00:00",
+                "pending",
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+                None,
+                None,
+                None,
+                None,
+                None,
+            ),
+        ]
+        object_key = f"{demo.TENANT_ID}/{demo.ORG_HUADONG}/{knowledge_file_id}"
+        for (
+            doc_id,
+            source_key,
+            rev,
+            vf_text,
+            vt_text,
+            state,
+            creator_id,
+            reviewer_id,
+            reviewed_text,
+            review_reason,
+            revoked_text,
+            revoke_reason,
+        ) in knowledge_docs:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.doc
+                      (tenant_id, id, org_id, reviewer_id, source_key, rev, object_key,
+                       valid_from, valid_to, state, review_reason, created_by, reviewed_at,
+                       revoked_at, revoke_reason)
+                    VALUES (:t, :id, :org, :reviewer, :source, :rev, :object_key,
+                            :vf, :vt, :state, :review_reason, :creator, :reviewed_at,
+                            :revoked_at, :revoke_reason)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET state = EXCLUDED.state, reviewer_id = EXCLUDED.reviewer_id,
+                        valid_from = EXCLUDED.valid_from, valid_to = EXCLUDED.valid_to,
+                        review_reason = EXCLUDED.review_reason,
+                        reviewed_at = EXCLUDED.reviewed_at,
+                        revoked_at = EXCLUDED.revoked_at,
+                        revoke_reason = EXCLUDED.revoke_reason
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": doc_id,
+                    "org": str(demo.ORG_HUADONG),
+                    "reviewer": str(reviewer_id) if reviewer_id else None,
+                    "source": source_key,
+                    "rev": rev,
+                    "object_key": object_key,
+                    "vf": datetime.fromisoformat(vf_text),
+                    "vt": datetime.fromisoformat(vt_text),
+                    "state": state,
+                    "review_reason": review_reason,
+                    "creator": str(creator_id),
+                    "reviewed_at": datetime.fromisoformat(reviewed_text) if reviewed_text else None,
+                    "revoked_at": datetime.fromisoformat(revoked_text) if revoked_text else None,
+                    "revoke_reason": revoke_reason,
+                },
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.chunk (tenant_id, doc_id, seq, content, vector_key)
+                    VALUES (:t, :doc, 1, :content, NULL)
+                    ON CONFLICT (tenant_id, doc_id, seq) DO UPDATE
+                    SET content = EXCLUDED.content
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "doc": doc_id,
+                    "content": knowledge_texts[doc_id],
+                },
+            )
+        knowledge_citations = [
+            (
+                "00000000-0000-0000-0000-0000000000fa",
+                "00000000-0000-0000-0000-0000000000e6",
+                "00000000-0000-0000-0000-0000000000f4",
+                "doc:00000000-0000-0000-0000-0000000000f4:chunk:1",
+                "库存覆盖口径：可用库存低于安全覆盖天数时进入缺料核查。",
+                datetime(2026, 12, 20, 2, 5, tzinfo=UTC),
+                False,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000fb",
+                "00000000-0000-0000-0000-0000000000e4",
+                "00000000-0000-0000-0000-0000000000f6",
+                "doc:00000000-0000-0000-0000-0000000000f6:chunk:1",
+                "召回口径旧政策：已撤回资料不得再进入新答案，历史引用显示失效。",
+                datetime(2026, 12, 18, 2, 5, tzinfo=UTC),
+                True,
+            ),
+        ]
+        for cite_id, run_id, doc_id, locator, fragment, source_at, invalid in knowledge_citations:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.cite
+                      (tenant_id, id, run_id, doc_id, locator, fragment, source_at, invalid)
+                    VALUES (:t, :id, :run, :doc, :locator, :fragment, :source_at, :invalid)
+                    ON CONFLICT (tenant_id, run_id, locator) DO UPDATE
+                    SET doc_id = EXCLUDED.doc_id, fragment = EXCLUDED.fragment,
+                        source_at = EXCLUDED.source_at, invalid = EXCLUDED.invalid
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": cite_id,
+                    "run": run_id,
+                    "doc": doc_id,
+                    "locator": locator,
+                    "fragment": fragment,
+                    "source_at": source_at,
+                    "invalid": invalid,
+                },
+            )
         conn.commit()
 
 

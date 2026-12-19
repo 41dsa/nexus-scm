@@ -14,6 +14,7 @@ from app.modules.gov.indicators import router as indicators_router
 from app.modules.gov.inventory import router as inventory_router
 from app.modules.gov.inventory_health import router as inventory_health_router
 from app.modules.gov.jobs import router as jobs_router
+from app.modules.gov.knowledge import router as knowledge_router
 from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
 from app.modules.gov.orders import router as orders_router
@@ -31,6 +32,7 @@ from app.modules.gov.workspace import router as workspace_router
 router = APIRouter()
 router.include_router(session_router)
 router.include_router(jobs_router)
+router.include_router(knowledge_router)
 router.include_router(users_router)
 router.include_router(files_router)
 router.include_router(batches_router)

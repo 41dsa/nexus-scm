@@ -75,6 +75,9 @@ const OrdersPage = lazy(() =>
 const AgentsPage = lazy(() =>
   import("./pages/AgentsPage").then((module) => ({ default: module.AgentsPage })),
 );
+const KnowledgePage = lazy(() =>
+  import("./pages/KnowledgePage").then((module) => ({ default: module.KnowledgePage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -126,6 +129,7 @@ const router = createBrowserRouter([
       { path: "p/14", element: <LazyRoute><PoliciesPage /></LazyRoute> },
       { path: "p/24", element: <LazyRoute><OrdersPage /></LazyRoute> },
       { path: "p/44", element: <LazyRoute><AgentsPage /></LazyRoute> },
+      { path: "p/47", element: <LazyRoute><KnowledgePage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

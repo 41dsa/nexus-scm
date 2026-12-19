@@ -65,7 +65,12 @@ def test_upgrade_from_empty_database_creates_full_schema(scratch_database) -> No
 
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         # 应停在当前 head，且初始迁移必已执行。
-        assert version in {"0001_initial", "0002_audit_privileges", "0003_connector_state"}
+        assert version in {
+            "0001_initial",
+            "0002_audit_privileges",
+            "0003_connector_state",
+            "0004_knowledge_state",
+        }
 
 
 def test_upgrade_is_idempotent_on_already_migrated_database(scratch_database) -> None:

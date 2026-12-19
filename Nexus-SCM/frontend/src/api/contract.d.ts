@@ -8166,6 +8166,16 @@ export interface components {
              * @example 仓库确认原单
              */
             reason: string;
+            /**
+             * Format: date-time
+             * @description 续期/批准时可选的新生效时间
+             */
+            valid_from?: string;
+            /**
+             * Format: date-time
+             * @description 待审核批准或到期续期时的新失效时间
+             */
+            valid_to?: string;
         };
         KnowledgeRevokeInput: {
             /**
@@ -8209,6 +8219,44 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            org_id?: string;
+            /** Format: uuid */
+            file_id?: string;
+            /** Format: uuid */
+            reviewer_id?: string;
+            /** Format: date-time */
+            reviewed_at?: string;
+            review_reason?: string;
+            /** Format: uuid */
+            created_by?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            revoke_reason?: string;
+            /** Format: date-time */
+            created_at?: string;
+            chunk_count?: number;
+            citation_count?: number;
+            invalid_citation_count?: number;
+            chunks?: {
+                /** Format: uuid */
+                id: string;
+                seq: number;
+                content: string;
+            }[];
+            citations?: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                run_id: string;
+                locator: string;
+                fragment: string;
+                /** Format: date-time */
+                source_at: string;
+                invalid: boolean;
+                /** Format: date-time */
+                created_at: string;
+            }[];
         };
         KnowledgeRowPage: {
             /** @description 当前页数据 */

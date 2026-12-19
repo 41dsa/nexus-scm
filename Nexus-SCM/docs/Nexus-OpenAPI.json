@@ -40461,6 +40461,16 @@
               "仓库确认原单"
             ],
             "description": "操作理由或核验说明"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "续期/批准时可选的新生效时间"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "待审核批准或到期续期时的新失效时间"
           }
         },
         "additionalProperties": false,
@@ -40560,6 +40570,132 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoke_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "citation_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_citation_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chunks": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "seq": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "content": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "seq",
+                "content"
+              ]
+            }
+          },
+          "citations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "run_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "fragment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "source_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "invalid": {
+                  "type": "boolean"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "run_id",
+                "locator",
+                "fragment",
+                "source_at",
+                "invalid",
+                "created_at"
+              ]
+            }
           }
         },
         "additionalProperties": false,
