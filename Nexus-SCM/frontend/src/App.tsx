@@ -51,6 +51,9 @@ const MasterDataPage = lazy(() =>
 const InventoryPage = lazy(() =>
   import("./pages/InventoryPage").then((module) => ({ default: module.InventoryPage })),
 );
+const SuppliersPage = lazy(() =>
+  import("./pages/SuppliersPage").then((module) => ({ default: module.SuppliersPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -94,6 +97,7 @@ const router = createBrowserRouter([
       { path: "p/1", element: <LazyRoute><WorkspacePage /></LazyRoute> },
       { path: "p/56", element: <LazyRoute><MasterDataPage /></LazyRoute> },
       { path: "p/28", element: <LazyRoute><InventoryPage /></LazyRoute> },
+      { path: "p/17", element: <LazyRoute><SuppliersPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

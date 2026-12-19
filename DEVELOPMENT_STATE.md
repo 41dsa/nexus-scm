@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 16（F01、F02、F03、F04、F05、F06、P01、P03、P04、P28、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P28 已完成，待提交后进入下一项） |
-| 下一项 | F07 审批与外部动作内核（或 F08/F09/P24/P34/P55/P17 等可开始项） |
+| 已完成 | 17（F01、F02、F03、F04、F05、F06、P01、P03、P04、P17、P28、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P17 已完成，待提交后进入下一项） |
+| 下一项 | F07 审批与外部动作内核（或 F08/F09/P24/P34/P55 等可开始项） |
 
 ## 已完成任务
 
@@ -31,6 +31,7 @@
 | P01 | 智能工作台 / 个人工作台 | GET /workspace 按等级与剩余时限排序/未读计数/收藏视图恢复；POST /workspace/save-view；真实前端页面与 Playwright 三宽度截图 |
 | P56 | 数据中心 / 主数据 | GET /master-data、/propose 映射与待审唯一校验、/review 禁止自审与生效切换及换算率历史、/disable 停用不删除；真实前端页面与 Playwright 三宽度截图 |
 | P28 | 库存管理 / 库存总览 | GET /inventory 现存/冻结/预留/可用/在途分列与流水核对、POST /inventory/correct 仅生成待核实调整单；真实前端页面与 Playwright 三宽度截图 |
+| P17 | 供应商管理 / 供应商列表 | GET /suppliers 唯一主体/有效供应关系/认证有效期筛选、/register 同名不同主体不合并、/export 脱敏名录 CSV；真实前端页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -67,7 +68,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，132 个用例（P02 见前：F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2） |
+| `backend: uv run pytest` | 通过，135 个用例（P02 见前：F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |

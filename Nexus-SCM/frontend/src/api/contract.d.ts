@@ -5447,6 +5447,8 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 有效供货地点 */
+            site_ids?: string[];
         };
         SuppliersRowPage: {
             /** @description 当前页数据 */
