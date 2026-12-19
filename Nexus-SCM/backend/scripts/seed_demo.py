@@ -555,9 +555,11 @@ def seed_data(engine) -> None:
                 text(
                     """
                     INSERT INTO plan.line
-                      (tenant_id, id, sales_id, material_id, seq, due_at, qty, open_qty)
-                    VALUES (:t, :id, :sales, :mat, 1, :due_at, :qty, :open_qty)
-                    ON CONFLICT (tenant_id, id) DO NOTHING
+                      (tenant_id, id, sales_id, material_id, seq, due_at, qty, open_qty, price, currency)
+                    VALUES (:t, :id, :sales, :mat, 1, :due_at, :qty, :open_qty, 100, 'CNY')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET price = COALESCE(plan.line.price, EXCLUDED.price),
+                        currency = COALESCE(plan.line.currency, EXCLUDED.currency)
                     """
                 ),
                 {
@@ -631,7 +633,9 @@ def seed_data(engine) -> None:
                 """
                 INSERT INTO plan.member
                   (tenant_id, snapshot_id, batch_id, from_seq, to_seq, rev)
-                VALUES (:t, :snap, :batch, 1, 1, 'v1')
+                SELECT :t, :snap, :batch, 1, 1, 'v1'
+                FROM gov.snapshot
+                WHERE tenant_id = :t AND id = :snap AND state = 'building'
                 ON CONFLICT (tenant_id, snapshot_id, batch_id) DO NOTHING
                 """
             ),
@@ -794,6 +798,190 @@ def seed_data(engine) -> None:
                     "evidence": evidence,
                 },
             )
+        # P24 订单履约演示：多币种订单、部分签收/取消、风险影响与汇率（模拟数据）
+        for fx_currency, fx_target, fx_rate, fx_day in (
+            ("USD", "CNY", "7.2", "2026-12-20"),
+            ("CNY", "USD", "0.14", "2026-12-20"),
+            ("USD", "CNY", "7.1", "2026-12-19"),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.fx (tenant_id, snapshot_id, currency, target, rate, rate_day)
+                    VALUES (:t, :snap, :cur, :target, :rate, :day)
+                    ON CONFLICT (tenant_id, snapshot_id, currency, target, rate_day) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "snap": policy_snapshot_id,
+                    "cur": fx_currency,
+                    "target": fx_target,
+                    "rate": fx_rate,
+                    "day": fx_day,
+                },
+            )
+        order_risk2_id = "00000000-0000-0000-0000-0000000000d1"
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.risk
+                  (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at, state)
+                VALUES (:t, :id, :org, :owner, 'demo-orders-risk-2', 3, :detected, 'open')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": order_risk2_id,
+                "org": str(demo.ORG_HUADONG),
+                "owner": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "detected": datetime(2026, 12, 10, tzinfo=UTC),
+            },
+        )
+        p24_orders = [
+            (
+                "SO-DEMO-ORD-01",
+                "华东重点客户",
+                [
+                    {
+                        "due": datetime(2027, 1, 15, 10, tzinfo=UTC),
+                        "qty": 100,
+                        "open": 30,
+                        "price": "20",
+                        "currency": "USD",
+                        "pods": [("50", datetime(2026, 12, 10, tzinfo=UTC))],
+                        "impacts": [
+                            (str(demo.DEMO_RISK_ID), "PATH-A", "30"),
+                            (str(demo.DEMO_RISK_ID), "PATH-B", "30"),
+                            (order_risk2_id, "PATH-A", "20"),
+                        ],
+                    },
+                    {
+                        "due": datetime(2027, 1, 20, 10, tzinfo=UTC),
+                        "qty": 50,
+                        "open": 20,
+                        "price": "100",
+                        "currency": "CNY",
+                        "pods": [("30", datetime(2026, 12, 12, tzinfo=UTC))],
+                        "impacts": [(str(demo.DEMO_RISK_ID), "PATH-A", "20")],
+                    },
+                ],
+            ),
+            (
+                "SO-DEMO-ORD-02",
+                "华南渠道客户",
+                [
+                    {
+                        "due": datetime(2027, 2, 1, 10, tzinfo=UTC),
+                        "qty": 40,
+                        "open": 10,
+                        "price": "50",
+                        "currency": "EUR",
+                        "pods": [],
+                        "impacts": [(order_risk2_id, "PATH-A", "10")],
+                    }
+                ],
+            ),
+            (
+                "SO-DEMO-ORD-03",
+                "华东重点客户",
+                [
+                    {
+                        "due": datetime(2027, 1, 25, 10, tzinfo=UTC),
+                        "qty": 20,
+                        "open": 20,
+                        "price": "10",
+                        "currency": "USD",
+                        "pods": [],
+                        "impacts": [],
+                    }
+                ],
+            ),
+        ]
+        for order_no, customer, lines in p24_orders:
+            sales_id = uuid5(NAMESPACE_URL, f"nexus-p24-sales:{order_no}")
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.sales (tenant_id, id, org_id, customer, period, order_no)
+                    VALUES (:t, :id, :org, :customer, '2026-12-01', :order_no)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET customer = EXCLUDED.customer, org_id = EXCLUDED.org_id
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(sales_id),
+                    "org": str(demo.ORG_HUADONG),
+                    "customer": customer,
+                    "order_no": order_no,
+                },
+            )
+            for seq, line in enumerate(lines, start=1):
+                line_id = uuid5(NAMESPACE_URL, f"nexus-p24-line:{order_no}:{seq}")
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO plan.line
+                          (tenant_id, id, sales_id, material_id, seq, due_at, qty, open_qty, price, currency)
+                        VALUES (:t, :id, :sales, :mat, :seq, :due_at, :qty, :open_qty, :price, :currency)
+                        ON CONFLICT (tenant_id, id) DO NOTHING
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(line_id),
+                        "sales": str(sales_id),
+                        "mat": str(demo.MATERIAL_ID),
+                        "seq": seq,
+                        "due_at": line["due"],
+                        "qty": str(line["qty"]),
+                        "open_qty": str(line["open"]),
+                        "price": line["price"],
+                        "currency": line["currency"],
+                    },
+                )
+                for pod_index, (pod_qty, signed_at) in enumerate(line["pods"], start=1):
+                    conn.execute(
+                        text(
+                            """
+                            INSERT INTO plan.pod (tenant_id, id, line_id, external, qty, signed_at)
+                            VALUES (:t, :id, :line, :ext, :qty, :signed_at)
+                            ON CONFLICT (tenant_id, id) DO NOTHING
+                            """
+                        ),
+                        {
+                            "t": str(demo.TENANT_ID),
+                            "id": str(uuid5(NAMESPACE_URL, f"nexus-p24-pod:{order_no}:{seq}:{pod_index}")),
+                            "line": str(line_id),
+                            "ext": f"POD-P24-{order_no}-{seq}-{pod_index}",
+                            "qty": pod_qty,
+                            "signed_at": signed_at,
+                        },
+                    )
+                for impact_index, (risk_id, path_key, qty) in enumerate(line["impacts"], start=1):
+                    conn.execute(
+                        text(
+                            """
+                            INSERT INTO risk.impact
+                              (tenant_id, id, risk_id, line_id, snapshot_id, path_key, qty, from_at, end_at)
+                            VALUES (:t, :id, :risk, :line, :snap, :path, :qty, :from_at, :end_at)
+                            ON CONFLICT (tenant_id, id) DO NOTHING
+                            """
+                        ),
+                        {
+                            "t": str(demo.TENANT_ID),
+                            "id": str(uuid5(NAMESPACE_URL, f"nexus-p24-impact:{order_no}:{seq}:{impact_index}")),
+                            "risk": risk_id,
+                            "line": str(line_id),
+                            "snap": policy_snapshot_id,
+                            "path": path_key,
+                            "qty": qty,
+                            "from_at": datetime(2026, 12, 10, tzinfo=UTC),
+                            "end_at": datetime(2027, 1, 10, tzinfo=UTC),
+                        },
+                    )
         conn.commit()
 
 

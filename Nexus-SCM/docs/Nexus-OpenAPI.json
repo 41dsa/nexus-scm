@@ -9254,6 +9254,29 @@
               ]
             },
             "description": "currency"
+          },
+          {
+            "name": "report_currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3,
+              "default": "CNY",
+              "description": "报告币种（三位大写币种），缺省 CNY"
+            },
+            "description": "切换报告币种；无当日授权汇率时保留原币且不给不完整合计"
+          },
+          {
+            "name": "rate_day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "锁定汇率日；缺省使用快照截止日期（组织时区）"
           }
         ],
         "security": [
@@ -35273,6 +35296,128 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "line_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "signed_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cancelled_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "净单价（无金额字段权限时脱敏）"
+          },
+          "report_currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "rate_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "exposure_report": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "按报告币种和指定汇率日折算后的敞口；缺汇率时缺失"
+          },
+          "exposure_missing_rate": {
+            "type": "boolean"
+          },
+          "risk_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "风险数量并集与未交量较小值"
+          },
+          "risk_level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pricing_state": {
+            "type": "string",
+            "enum": [
+              "priced",
+              "missing_price"
+            ]
+          },
+          "fulfillment_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partial",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "impacts": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "risk_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "path_key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+                },
+                "from_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "risk_id",
+                "level",
+                "path_key",
+                "qty",
+                "from_at",
+                "end_at"
+              ]
+            }
           }
         },
         "additionalProperties": false,
@@ -35340,6 +35485,9 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/OrdersSummary"
           }
         },
         "additionalProperties": false,
@@ -44447,6 +44595,180 @@
           }
         },
         "additionalProperties": false
+      },
+      "OrdersCurrencyTotal": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "currency",
+          "amount"
+        ]
+      },
+      "OrdersMissingRate": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "rate_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "line_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exposure": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "currency",
+          "target",
+          "rate_day",
+          "line_count"
+        ]
+      },
+      "OrdersGroup": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "order_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "line_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_complete": {
+            "type": "boolean"
+          },
+          "missing_prices": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_rate_currencies": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          "currency_totals": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/OrdersCurrencyTotal"
+            }
+          },
+          "total_exposure_report": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "customer",
+          "order_count",
+          "line_count",
+          "total_complete",
+          "missing_prices",
+          "missing_rate_currencies"
+        ]
+      },
+      "OrdersSummary": {
+        "type": "object",
+        "properties": {
+          "report_currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "rate_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "order_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "订单笔数（按订单头去重）"
+          },
+          "line_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "customer_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_complete": {
+            "type": "boolean"
+          },
+          "missing_prices": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_rates": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/OrdersMissingRate"
+            }
+          },
+          "currency_totals": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/OrdersCurrencyTotal"
+            }
+          },
+          "total_exposure_report": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
+            "description": "仅当 total_complete=true 时给出；缺当日汇率或未定价时不允许给出不完整合计"
+          },
+          "groups": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/OrdersGroup"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "report_currency",
+          "rate_day",
+          "order_count",
+          "line_count",
+          "customer_count",
+          "total_complete",
+          "missing_prices",
+          "missing_rates",
+          "groups"
+        ]
       }
     },
     "securitySchemes": {

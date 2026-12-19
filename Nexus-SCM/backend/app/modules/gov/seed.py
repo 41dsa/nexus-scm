@@ -231,6 +231,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "inventory.read",
             "inventory.correct",
             "indicators.read",
+            "orders.read",
             "policies.read",
             "policies.draft",
             "policies.replay",

@@ -6098,6 +6098,42 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            order_id?: string;
+            customer?: string;
+            line_seq?: number;
+            /** Format: uuid */
+            material_id?: string;
+            qty?: string;
+            signed_qty?: string;
+            cancelled_qty?: string;
+            /** @description 净单价（无金额字段权限时脱敏） */
+            price?: string;
+            report_currency?: string;
+            /** Format: date */
+            rate_day?: string;
+            /** @description 按报告币种和指定汇率日折算后的敞口；缺汇率时缺失 */
+            exposure_report?: string;
+            exposure_missing_rate?: boolean;
+            /** @description 风险数量并集与未交量较小值 */
+            risk_qty?: string;
+            risk_level?: number;
+            risk_count?: number;
+            /** @enum {string} */
+            pricing_state?: "priced" | "missing_price";
+            /** @enum {string} */
+            fulfillment_state?: "open" | "partial" | "completed" | "cancelled";
+            impacts?: {
+                /** Format: uuid */
+                risk_id: string;
+                level: number;
+                path_key: string;
+                qty: string;
+                /** Format: date-time */
+                from_at: string;
+                /** Format: date-time */
+                end_at: string;
+            }[];
         };
         OrdersRowPage: {
             /** @description 当前页数据 */
@@ -6126,6 +6162,7 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["OrdersSummary"];
         };
         DeliveryForecastPredictInput: {
             /** Format: uuid */
@@ -9738,6 +9775,44 @@ export interface components {
                 evidence_externals: string[];
             }[];
             digest?: string;
+        };
+        OrdersCurrencyTotal: {
+            currency: string;
+            amount: string;
+        };
+        OrdersMissingRate: {
+            currency: string;
+            target: string;
+            /** Format: date */
+            rate_day: string;
+            line_count: number;
+            exposure?: string;
+        };
+        OrdersGroup: {
+            customer: string;
+            order_count: number;
+            line_count: number;
+            total_complete: boolean;
+            missing_prices: number;
+            missing_rate_currencies: string[];
+            currency_totals?: components["schemas"]["OrdersCurrencyTotal"][];
+            total_exposure_report?: string;
+        };
+        OrdersSummary: {
+            report_currency: string;
+            /** Format: date */
+            rate_day: string;
+            /** @description 订单笔数（按订单头去重） */
+            order_count: number;
+            line_count: number;
+            customer_count: number;
+            total_complete: boolean;
+            missing_prices: number;
+            missing_rates: components["schemas"]["OrdersMissingRate"][];
+            currency_totals?: components["schemas"]["OrdersCurrencyTotal"][];
+            /** @description 仅当 total_complete=true 时给出；缺当日汇率或未定价时不允许给出不完整合计 */
+            total_exposure_report?: string;
+            groups: components["schemas"]["OrdersGroup"][];
         };
     };
     responses: {
@@ -13586,6 +13661,10 @@ export interface operations {
                 order_no?: string;
                 /** @description currency */
                 currency?: string;
+                /** @description 切换报告币种；无当日授权汇率时保留原币且不给不完整合计 */
+                report_currency?: string;
+                /** @description 锁定汇率日；缺省使用快照截止日期（组织时区） */
+                rate_day?: string;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 24（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P14 已完成，待提交后进入下一项） |
-| 下一项 | P24 采购与订单 / 订单履约（另有 P44/P47/P50/P51/P11/P33/P35/P55/P62/P22/P32/P06 可开始） |
+| 已完成 | 25（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P24、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P24 已完成，待提交后进入下一项） |
+| 下一项 | P44 AI 中心 / 智能体管理（另有 P47/P50/P51/P11/P27/P30/P33/P35/P55/P62/P22/P32/P06 可开始） |
 
 ## 已完成任务
 
@@ -40,6 +40,7 @@
 | P34 | 物流运输 / 运单管理 | GET /shipments 箱号/运单/运段/采购行互查、同运单多行计数为一、运输段交接；真实前端页面与 Playwright 三宽度截图 |
 | P08 | 供应链控制塔 / 指标分析 | OTIF 口径/签收来源/到期范围/排除条件、多行整单齐套与分批签收集齐套时刻、目标偏差百分点、跨期趋势与口径可比性及变动日期、分母明细含到期未签收订单、无到期订单不适用不报满分；真实页面与 Playwright 三宽度截图 |
 | P14 | 风险监控 / 预警规则 | 阈值/方向/包含关系/滞回区与恢复值校验、发布前强制历史回放、去重命中与已裁定误报、连续命中合并追加证据、恢复复发关联前案、发布/停用/回退历史与旧版自动停止；真实页面与 Playwright 三宽度截图 |
+| P24 | 采购与订单 / 订单履约 | 订单头去重笔数与客户筛选、去重风险数量并集与未交量封顶、部分取消调整、报告币种与指定汇率日折算、缺当日汇率保留原币且不给不完整合计、金额字段脱敏；真实页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -47,19 +48,19 @@
 
 ## 下一项任务
 
-**P24 采购与订单 / 订单履约**（依赖 F05 F06，已就绪）
+**P44 AI 中心 / 智能体管理**（依赖 F05 F09，已就绪）
 
-验收要点：ORD-011 至 ORD-015。缺汇率保留原币并提示无法合计，不按一比一转换。
+验收要点：AI-007 至 AI-011。停用后定时任务不再启动，已发动作保留对账。
 
 建议步骤：
 
-1. `python3 task.py P24`，按需读取 `/orders`、`/order-history`、`/commitments`、`/commitments/revise` 等契约与 `plan.sales`、`plan.line`、`plan.pod`、`buy.po`、`buy.lotplan`、`buy.promise`、`fin.fx` 表及 docs/DESIGN_SYSTEM.md / 原型。
-2. 复用 F08 的 FxConverter 与单位/缺值口径、F06 事件接入（订单/签收/承诺修订）和 F04 幂等/任务；汇总时缺汇率保留原币且不给不完整合计，不按 1:1 折算。
-3. 前端实现订单履约列表/筛选/详情抽屉/汇总，处理空态、错误与键盘；补后端测试和 Playwright 三宽度截图到 `docs/evidence/P24/`。
+1. `python3 task.py P44`，按需读取 `/agents`、`/agents/run`、`/agents/pause`、`/agent-config`、`/agent-config/save|publish|rollback`、`/runs`、`/runs/replay|export` 契约与 `ai.agent`、`ai.run`、`ai.evaluation`、`ai.workflow_revision` 等表及 docs/DESIGN_SYSTEM.md / 原型。
+2. 复用 F09 的隔离网关、工具白名单、费用熔断、降级与审计能力；智能体身份为服务身份/触发策略与成本上限，停用/暂停后定时触发不再启动但已发动作通过决策动作发件箱与回执继续对账。
+3. 注意 `ai.agent` 缺 state 字段的实际数据库现状，如需要请通过迁移或配置 JSON 显式解决并保持契约一致；补后端测试、前端页面与 Playwright 三宽度截图 `docs/evidence/P44/`。
 
 关键前置事实：
 
-- 汇率与缺值计算：`app/core/calc.py`（FxConverter、aggregate_to_target）；指标与 OTIF 参考 `app/modules/gov/indicators.py`。
+- AI 网关核心：`app/core/ai_gateway.py`、`ai_knowledge.py`、`isolation.py`；任务与幂等：`app/core/jobs.py`、`idempotency.py`。
 - 演示管理员权限需按契约 x-permission 增补并重跑种子。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
@@ -75,7 +76,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 908.61 kB（gzip 292.73 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，175 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: uv run pytest` | 通过，179 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P24 4 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |

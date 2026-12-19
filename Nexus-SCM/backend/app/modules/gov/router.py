@@ -15,6 +15,7 @@ from app.modules.gov.inventory_health import router as inventory_health_router
 from app.modules.gov.jobs import router as jobs_router
 from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
+from app.modules.gov.orders import router as orders_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.policies import router as policies_router
@@ -36,6 +37,7 @@ router.include_router(events_router)
 router.include_router(audits_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)
+router.include_router(orders_router)
 router.include_router(policies_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)

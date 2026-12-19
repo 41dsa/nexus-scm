@@ -1017,3 +1017,21 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.order-currency-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.order-group-card {
+  margin-bottom: 16px;
+}
+
+.order-group-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
