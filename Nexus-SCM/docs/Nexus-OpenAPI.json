@@ -41725,6 +41725,21 @@
           "change_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "change_version": {
+            "type": "integer",
+            "description": "待审核变更行版本，审核时作为 expected_version 回传",
+            "minimum": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "当前生效时间",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "description": "停用截止时间",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,

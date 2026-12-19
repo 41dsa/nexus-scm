@@ -394,12 +394,14 @@ def ingest_stock(
         _require_site_visible(context, payload.site_id)
         material = context.session.execute(
             text(
-                "SELECT 1 FROM plan.material WHERE tenant_id = :tenant AND id = :id"
+                "SELECT valid_to FROM plan.material WHERE tenant_id = :tenant AND id = :id"
             ),
             {"tenant": str(context.tenant_id), "id": str(payload.material_id)},
         ).first()
         if material is None:
             raise DomainError(422, "RULE_FAILED", "物料不存在", field="material_id")
+        if material[0] is not None and material[0] <= datetime.now(UTC):
+            raise DomainError(422, "RULE_FAILED", "物料已停用，禁止新增使用", field="material_id")
 
         existing = (
             context.session.execute(
@@ -744,11 +746,13 @@ def ingest_order(
         if sales is None or sales[0] != context.org_id:
             raise DomainError(404, "NOT_VISIBLE", "销售订单不存在或不可见")
         material = context.session.execute(
-            text("SELECT 1 FROM plan.material WHERE tenant_id = :tenant AND id = :id"),
+            text("SELECT valid_to FROM plan.material WHERE tenant_id = :tenant AND id = :id"),
             {"tenant": str(context.tenant_id), "id": str(payload.material_id)},
         ).first()
         if material is None:
             raise DomainError(422, "RULE_FAILED", "物料不存在", field="material_id")
+        if material[0] is not None and material[0] <= datetime.now(UTC):
+            raise DomainError(422, "RULE_FAILED", "物料已停用，禁止新增使用", field="material_id")
 
         object_key = _object_key_for("orders", payload)
         prev_rev = context.session.execute(

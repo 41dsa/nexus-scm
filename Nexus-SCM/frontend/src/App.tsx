@@ -45,6 +45,9 @@ const DataSourcesPage = lazy(() =>
 const WorkspacePage = lazy(() =>
   import("./pages/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
 );
+const MasterDataPage = lazy(() =>
+  import("./pages/MasterDataPage").then((module) => ({ default: module.MasterDataPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -86,6 +89,7 @@ const router = createBrowserRouter([
       { path: "p/4", element: <LazyRoute><NotificationsPage /></LazyRoute> },
       { path: "p/54", element: <LazyRoute><DataSourcesPage /></LazyRoute> },
       { path: "p/1", element: <LazyRoute><WorkspacePage /></LazyRoute> },
+      { path: "p/56", element: <LazyRoute><MasterDataPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

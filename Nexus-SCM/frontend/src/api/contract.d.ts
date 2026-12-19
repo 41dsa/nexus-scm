@@ -8730,6 +8730,18 @@ export interface components {
             digest?: string;
             /** Format: uuid */
             change_id?: string;
+            /** @description 待审核变更行版本，审核时作为 expected_version 回传 */
+            change_version?: number;
+            /**
+             * Format: date-time
+             * @description 当前生效时间
+             */
+            valid_from?: string;
+            /**
+             * Format: date-time
+             * @description 停用截止时间
+             */
+            valid_to?: string;
         };
         MasterDataRowPage: {
             /** @description 当前页数据 */
