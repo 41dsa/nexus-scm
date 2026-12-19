@@ -6582,7 +6582,10 @@ export interface components {
             /** Format: uuid */
             site_id: string;
             history_days: number;
-            /** @example 700.00 */
+            /**
+             * @description 需求增幅百分比，-100 至 1000；例如 10 表示情景量 = 基准量 × 1.10
+             * @example 700.00
+             */
             growth: string;
         };
         ForecastsAdjustInput: {
@@ -6646,6 +6649,22 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            /** Format: date */
+            cutoff?: string;
+            reason?: string;
+            abnormal?: boolean;
+            /** Format: uuid */
+            adjusted_by?: string;
+            /** Format: date-time */
+            adjusted_at?: string;
+            error_note?: string;
+            material_code?: string;
+            material_family?: string;
+            material_uom?: string;
+            site_code?: string;
+            site_kind?: string;
         };
         ForecastsRowPage: {
             /** @description 当前页数据 */
@@ -6674,6 +6693,10 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["ForecastsSummary"];
+            backtests?: components["schemas"]["ForecastsBacktestSummary"][];
+            materials?: components["schemas"]["ForecastsMaterialBrief"][];
+            sites?: components["schemas"]["ForecastsSiteBrief"][];
         };
         ReplenishmentsCalculateInput: {
             /**
@@ -10129,6 +10152,42 @@ export interface components {
             cancelled_count: number;
             kit_incomplete_count: number;
             risk_included_line_count: number;
+        };
+        ForecastsSummary: {
+            row_count: number;
+            baseline_count: number;
+            scenario_count: number;
+            manual_count: number;
+            actual_count: number;
+            anomaly_count: number;
+        };
+        ForecastsBacktestSummary: {
+            /** Format: uuid */
+            snapshot_id: string;
+            model: string;
+            /** Format: date */
+            cutoff: string;
+            wape?: string;
+            abs_error_total: string;
+            actual_total: string;
+            sample_count: number;
+            note: string;
+            /** Format: date-time */
+            backtested_at?: string;
+        };
+        ForecastsMaterialBrief: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            family: string;
+            uom: string;
+        };
+        ForecastsSiteBrief: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kind: string;
+            zone: string;
         };
     };
     responses: {
@@ -14781,6 +14840,8 @@ export interface operations {
                 material_id?: string;
                 /** @description period */
                 period?: string;
+                /** @description 按方法筛选：actual/baseline/scenario/manual */
+                method?: string;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

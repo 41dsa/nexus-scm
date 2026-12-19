@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
@@ -1127,6 +1127,154 @@ def seed_data(engine) -> None:
                     "qty": peg_qty,
                     "need": need_at,
                     "seq": seq,
+                },
+            )
+        # P30 需求预测演示：历史实际（含异常订单）、历史回测基线、基准/情景双预测与人工修订行
+        p30_material = str(demo.MATERIAL_ID)
+        p30_new_material = str(uuid5(NAMESPACE_URL, "nexus-p30-new-material"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO plan.material (tenant_id, id, code, uom, family, valid_from)
+                VALUES (:t, :id, 'NEW-MAT-01', '件', '新品', :vf)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": p30_new_material, "vf": valid_from},
+        )
+        p30_site = str(demo.SITE_SUZHOU)
+        p30_snapshot = policy_snapshot_id
+        p30_actuals = [
+            ("2026-12-11", 100, "历史实际需求", False),
+            ("2026-12-12", 110, "历史实际需求", False),
+            ("2026-12-13", 95, "历史实际需求", False),
+            ("2026-12-14", 120, "历史实际需求", False),
+            ("2026-12-15", 105, "历史实际需求", False),
+            ("2026-12-16", 500, "异常订单：促销大单", True),
+            ("2026-12-17", 115, "历史实际需求", False),
+            ("2026-12-18", 108, "历史实际需求", False),
+            ("2026-12-19", 112, "历史实际需求", False),
+            ("2026-12-20", 118, "历史实际需求", False),
+        ]
+        p30_forecast_specs: list[tuple[str, str, str, str, str, str, bool, str | None, str | None]] = []
+        for period_text, qty_value, reason_text, is_abnormal in p30_actuals:
+            period_date = date.fromisoformat(period_text)
+            p30_forecast_specs.append(
+                (
+                    "actual",
+                    period_date.isoformat(),
+                    (period_date - timedelta(days=1)).isoformat(),
+                    str(qty_value),
+                    reason_text,
+                    str(is_abnormal).lower(),
+                    None,
+                    None,
+                )
+            )
+        for period_text, qty_text in (
+            ("2026-12-17", "110"),
+            ("2026-12-18", "105"),
+            ("2026-12-19", "110"),
+            ("2026-12-20", "115"),
+        ):
+            p30_forecast_specs.append(
+                (
+                    "baseline",
+                    period_text,
+                    "2026-12-16",
+                    qty_text,
+                    "移动平均基线回测样本",
+                    "false",
+                    None,
+                    None,
+                )
+            )
+        for period_text in ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"):
+            p30_forecast_specs.append(
+                (
+                    "baseline",
+                    period_text,
+                    "2026-12-20",
+                    "109.222222",
+                    "移动平均窗口 9/10 天（截止 2026-12-20），异常订单已标记并排除：2026-12-16",
+                    "false",
+                    None,
+                    None,
+                )
+            )
+            p30_forecast_specs.append(
+                (
+                    "scenario",
+                    period_text,
+                    "2026-12-20",
+                    "120.144444",
+                    "基准量×1.1（需求增幅 10%，同时保留基准量与情景量）",
+                    "false",
+                    None,
+                    None,
+                )
+            )
+        p30_forecast_specs.append(
+            (
+                "manual",
+                "2026-12-22",
+                "2026-12-20",
+                "130",
+                "手工上调：客户确认追加订单",
+                "false",
+                str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                now.isoformat(),
+            )
+        )
+        for (
+            method,
+            period_text,
+            cutoff_text,
+            qty_text,
+            reason_text,
+            abnormal_text,
+            adjusted_by,
+            adjusted_at,
+        ) in p30_forecast_specs:
+            forecast_id = str(
+                uuid5(
+                    NAMESPACE_URL,
+                    f"nexus-p30-forecast:{method}:{period_text}:{cutoff_text}",
+                )
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO plan.forecast
+                      (tenant_id, id, material_id, site_id, snapshot_id, cutoff, period, qty,
+                       method, reason, abnormal, adjusted_by, adjusted_at)
+                    VALUES (:t, :id, :material, :site, :snap, CAST(:cutoff AS date),
+                            CAST(:period AS date), CAST(:qty AS numeric), :method, :reason,
+                            CAST(:abnormal AS boolean), :adjusted_by, CAST(:adjusted_at AS timestamptz))
+                    ON CONFLICT (tenant_id, material_id, site_id, snapshot_id, period, method)
+                    DO UPDATE SET
+                      cutoff = EXCLUDED.cutoff, qty = EXCLUDED.qty, reason = EXCLUDED.reason,
+                      abnormal = EXCLUDED.abnormal, adjusted_by = EXCLUDED.adjusted_by,
+                      adjusted_at = EXCLUDED.adjusted_at, error_rate = NULL, error_note = NULL,
+                      backtest_model = NULL, backtest_cutoff = NULL, backtest_wape = NULL,
+                      backtest_abs_error = NULL, backtest_actual_total = NULL,
+                      backtest_samples = NULL, backtest_note = NULL, backtested_at = NULL
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": forecast_id,
+                    "material": p30_material,
+                    "site": p30_site,
+                    "snap": p30_snapshot,
+                    "cutoff": cutoff_text,
+                    "period": period_text,
+                    "qty": qty_text,
+                    "method": method,
+                    "reason": reason_text,
+                    "abnormal": abnormal_text,
+                    "adjusted_by": adjusted_by,
+                    "adjusted_at": adjusted_at,
                 },
             )
         # P44 智能体管理演示：来源身份、职责、工具白名单、启停状态与运行费用（模拟数据）

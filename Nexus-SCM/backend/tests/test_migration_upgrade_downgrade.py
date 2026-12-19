@@ -70,6 +70,7 @@ def test_upgrade_from_empty_database_creates_full_schema(scratch_database) -> No
             "0002_audit_privileges",
             "0003_connector_state",
             "0004_knowledge_state",
+            "0005_forecast_quality",
         }
 
 

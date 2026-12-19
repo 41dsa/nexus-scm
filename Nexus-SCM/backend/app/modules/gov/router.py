@@ -11,6 +11,7 @@ from app.modules.gov.connectors import router as connectors_router
 from app.modules.gov.efficiency import router as efficiency_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
+from app.modules.gov.forecasts import router as forecasts_router
 from app.modules.gov.indicators import router as indicators_router
 from app.modules.gov.inventory import router as inventory_router
 from app.modules.gov.inventory_health import router as inventory_health_router
@@ -50,6 +51,7 @@ router.include_router(permissions_router)
 router.include_router(orgs_router)
 router.include_router(orders_router)
 router.include_router(order_history_router)
+router.include_router(forecasts_router)
 router.include_router(policies_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)

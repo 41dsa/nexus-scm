@@ -11348,6 +11348,17 @@
               "format": "date"
             },
             "description": "period"
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "description": "按方法筛选：actual/baseline/scenario/manual"
           }
         ],
         "security": [
@@ -36592,7 +36603,8 @@
             "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$",
             "examples": [
               "700.00"
-            ]
+            ],
+            "description": "需求增幅百分比，-100 至 1000；例如 10 表示情景量 = 基准量 × 1.10"
           }
         },
         "additionalProperties": false,
@@ -36728,6 +36740,60 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cutoff": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "abnormal": {
+            "type": "boolean"
+          },
+          "adjusted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "adjusted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
           }
         },
         "additionalProperties": false,
@@ -36796,6 +36862,30 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ForecastsSummary"
+          },
+          "backtests": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/ForecastsBacktestSummary"
+            }
+          },
+          "materials": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/ForecastsMaterialBrief"
+            }
+          },
+          "sites": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/ForecastsSiteBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -45931,6 +46021,159 @@
           "cancelled_count",
           "kit_incomplete_count",
           "risk_included_line_count"
+        ]
+      },
+      "ForecastsSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baseline_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scenario_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manual_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actual_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "anomaly_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "row_count",
+          "baseline_count",
+          "scenario_count",
+          "manual_count",
+          "actual_count",
+          "anomaly_count"
+        ]
+      },
+      "ForecastsBacktestSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "cutoff": {
+            "type": "string",
+            "format": "date"
+          },
+          "wape": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "abs_error_total": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "actual_total": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "sample_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "backtested_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "model",
+          "cutoff",
+          "abs_error_total",
+          "actual_total",
+          "sample_count",
+          "note"
+        ]
+      },
+      "ForecastsMaterialBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "family",
+          "uom"
+        ]
+      },
+      "ForecastsSiteBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "zone"
         ]
       }
     },
