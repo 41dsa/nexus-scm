@@ -45,6 +45,8 @@ const STYLES: Record<string, StatusStyle> = {
   disabled: { label: "已停用", color: "#B42336", background: "#FBE6EA" },
   allow: { label: "允许", color: "#147541", background: "#E3F4EC" },
   deny: { label: "拒绝", color: "#B42336", background: "#FBE6EA" },
+  revoked: { label: "已撤销", color: "#536479", background: "#EEF1F5" },
+  scheduled: { label: "待生效", color: "#245DA6", background: "#E5EEF9" },
 };
 
 const LABEL_ONLY: Record<string, string> = {

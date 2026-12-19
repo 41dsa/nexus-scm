@@ -179,24 +179,34 @@ def load_scope(
         },
     ).all()
 
-    scope = Scope(org_id=org_id)
+    grants: list[Grant] = []
     for row in rows:
-        grant = Grant(
-            grant_id=row[0],
-            person_id=row[1],
-            org_id=row[2],
-            role_code=row[3],
-            actions=_as_tuple(row[4]),
-            fields=_as_tuple(row[5]),
-            valid_from=row[6],
-            valid_to=row[7],
-            delegated_from=row[8],
+        grants.append(
+            Grant(
+                grant_id=row[0],
+                person_id=row[1],
+                org_id=row[2],
+                role_code=row[3],
+                actions=_as_tuple(row[4]),
+                fields=_as_tuple(row[5]),
+                valid_from=row[6],
+                valid_to=row[7],
+                delegated_from=row[8],
+            )
         )
-        scope.grants.append(grant)
-        scope.role_codes.add(grant.role_code)
+    return combine_grants(org_id, grants)
 
-    # 多个岗位的动作取并集，字段取交集：同一字段必须在所有岗位中都被授权。
-    # 字段里的 "*" 表示该岗位对字段不限，交集时只约束其余岗位。
+
+def combine_grants(org_id: UUID, grants: list[Grant]) -> Scope:
+    """按授权交集规则合并多个岗位授权。
+
+    动作取并集；字段取交集（同一字段必须在所有受限岗位中都被授权）；
+    带 ! 前缀的显式拒绝优先。
+    """
+    scope = Scope(org_id=org_id)
+    scope.grants = list(grants)
+    for grant in grants:
+        scope.role_codes.add(grant.role_code)
     action_allowed: set[str] = set()
     action_denied: set[str] = set()
     field_allowed: set[str] | None = None

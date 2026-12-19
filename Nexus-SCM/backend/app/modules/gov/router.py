@@ -9,6 +9,7 @@ from app.modules.gov.batches import router as batches_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
 from app.modules.gov.jobs import router as jobs_router
+from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.session import router as session_router
 from app.modules.gov.users import router as users_router
 
@@ -20,3 +21,4 @@ router.include_router(files_router)
 router.include_router(batches_router)
 router.include_router(events_router)
 router.include_router(audits_router)
+router.include_router(permissions_router)

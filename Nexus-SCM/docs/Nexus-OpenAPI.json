@@ -24366,12 +24366,114 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Accepted"
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "持久化后台任务编号"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued"
+                      ],
+                      "description": "本资源的业务状态"
+                    },
+                    "trace": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "preview": {
+                      "type": "object",
+                      "properties": {
+                        "person_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "org_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "role_code": {
+                          "type": "string"
+                        },
+                        "added_actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "removed_actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "added_fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "removed_fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "effective_actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "separation_of_duty_warning": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "person_id",
+                        "org_id",
+                        "role_code",
+                        "added_actions",
+                        "removed_actions",
+                        "added_fields",
+                        "removed_fields",
+                        "effective_actions"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "job_id",
+                    "state",
+                    "trace",
+                    "preview"
+                  ]
                 },
                 "example": {
                   "job_id": "00000000-0000-4000-8000-d697ea386942",
                   "state": "queued",
-                  "trace": "tr-001"
+                  "trace": "tr-001",
+                  "preview": {
+                    "person_id": "00000000-0000-4000-8000-a8452ca7c131",
+                    "org_id": "00000000-0000-4000-8000-9cf869aa4e42",
+                    "role_code": "purchase_manager",
+                    "added_actions": [
+                      "orders.read"
+                    ],
+                    "removed_actions": [],
+                    "added_fields": [
+                      "amount"
+                    ],
+                    "removed_fields": [],
+                    "effective_actions": [
+                      "orders.read"
+                    ]
+                  }
                 }
               }
             }
@@ -24693,7 +24795,8 @@
                       ],
                       "fields": [
                         "read"
-                      ]
+                      ],
+                      "valid_from": "2026-12-01T09:00:00+08:00"
                     }
                   ],
                   "trace": "tr-001",
@@ -42350,6 +42453,11 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "生效时间"
           }
         },
         "additionalProperties": false,

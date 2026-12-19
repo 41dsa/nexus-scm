@@ -27,6 +27,9 @@ const UserManagementPage = lazy(() =>
 const AuditLogPage = lazy(() =>
   import("./pages/AuditLogPage").then((module) => ({ default: module.AuditLogPage })),
 );
+const RolePermissionsPage = lazy(() =>
+  import("./pages/RolePermissionsPage").then((module) => ({ default: module.RolePermissionsPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -62,6 +65,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/p/1" replace /> },
       { path: "p/59", element: <LazyRoute><UserManagementPage /></LazyRoute> },
       { path: "p/63", element: <LazyRoute><AuditLogPage /></LazyRoute> },
+      { path: "p/60", element: <LazyRoute><RolePermissionsPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

@@ -9077,6 +9077,11 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /**
+             * Format: date-time
+             * @description 生效时间
+             */
+            valid_from?: string;
         };
         PermissionsRowPage: {
             /** @description 当前页数据 */
@@ -19484,10 +19489,51 @@ export interface operations {
                      * @example {
                      *       "job_id": "00000000-0000-4000-8000-d697ea386942",
                      *       "state": "queued",
-                     *       "trace": "tr-001"
+                     *       "trace": "tr-001",
+                     *       "preview": {
+                     *         "person_id": "00000000-0000-4000-8000-a8452ca7c131",
+                     *         "org_id": "00000000-0000-4000-8000-9cf869aa4e42",
+                     *         "role_code": "purchase_manager",
+                     *         "added_actions": [
+                     *           "orders.read"
+                     *         ],
+                     *         "removed_actions": [],
+                     *         "added_fields": [
+                     *           "amount"
+                     *         ],
+                     *         "removed_fields": [],
+                     *         "effective_actions": [
+                     *           "orders.read"
+                     *         ]
+                     *       }
                      *     }
                      */
-                    "application/json": components["schemas"]["Accepted"];
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description 持久化后台任务编号
+                         */
+                        job_id: string;
+                        /**
+                         * @description 本资源的业务状态
+                         * @enum {string}
+                         */
+                        state: "queued";
+                        trace: string;
+                        preview: {
+                            /** Format: uuid */
+                            person_id: string;
+                            /** Format: uuid */
+                            org_id: string;
+                            role_code: string;
+                            added_actions: string[];
+                            removed_actions: string[];
+                            added_fields: string[];
+                            removed_fields: string[];
+                            effective_actions: string[];
+                            separation_of_duty_warning?: string;
+                        };
+                    };
                 };
             };
             400: components["responses"]["E400"];
@@ -19603,7 +19649,8 @@ export interface operations {
                      *           ],
                      *           "fields": [
                      *             "read"
-                     *           ]
+                     *           ],
+                     *           "valid_from": "2026-12-01T09:00:00+08:00"
                      *         }
                      *       ],
                      *       "trace": "tr-001",
