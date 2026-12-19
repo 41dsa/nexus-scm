@@ -590,6 +590,210 @@ def seed_data(engine) -> None:
                         "signed_at": signed_at,
                     },
                 )
+        # P14 预警规则演示：封存快照、两条规则与历史指标扫描信号（全部为模拟数据）
+        policy_snapshot_id = "00000000-0000-0000-0000-0000000000f1"
+        policy_batch_id = "00000000-0000-0000-0000-0000000000f2"
+        policy_cutoff = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.snapshot
+                  (tenant_id, id, org_id, cutoff, definition, manifest, archive, state)
+                VALUES (:t, :id, :org, :cutoff, 'v1', 'manifest-demo-policy',
+                        'archive-demo-policy', 'building')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": policy_snapshot_id,
+                "org": str(demo.ORG_HUADONG),
+                "cutoff": policy_cutoff,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.batch
+                  (tenant_id, id, connector_id, checksum, from_seq, to_seq, expected, actual, state)
+                VALUES (:t, :id, :conn, 'demo-policy-batch', 1, 1, 1, 1, 'ready')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": policy_batch_id,
+                "conn": str(demo.DEMO_CONNECTOR_ID),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO plan.member
+                  (tenant_id, snapshot_id, batch_id, from_seq, to_seq, rev)
+                VALUES (:t, :snap, :batch, 1, 1, 'v1')
+                ON CONFLICT (tenant_id, snapshot_id, batch_id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "snap": policy_snapshot_id,
+                "batch": policy_batch_id,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                UPDATE gov.snapshot SET state = 'sealed'
+                WHERE tenant_id = :t AND id = :id AND state = 'building'
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": policy_snapshot_id},
+        )
+        policy_rows = [
+            (
+                "00000000-0000-0000-0000-0000000000c1",
+                "库存覆盖天数",
+                1,
+                {
+                    "threshold": "4",
+                    "recovery": "5",
+                    "unit": "天",
+                    "direction": "lower",
+                    "include_equal": True,
+                    "recovery_include_equal": True,
+                    "level": 3,
+                    "owner_id": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                    "subject_scope": "material_site",
+                    "org_id": str(demo.ORG_HUADONG),
+                    "state": "active",
+                },
+                3600,
+                datetime(2026, 12, 1, tzinfo=UTC),
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c2",
+                "延期天数",
+                1,
+                {
+                    "threshold": "3",
+                    "recovery": "2",
+                    "unit": "天",
+                    "direction": "upper",
+                    "include_equal": False,
+                    "recovery_include_equal": True,
+                    "level": 3,
+                    "owner_id": str(demo.ACCOUNTS_BY_KEY["buyer"].person_id),
+                    "subject_scope": "purchase_line",
+                    "org_id": str(demo.ORG_HUADONG),
+                    "state": "draft",
+                },
+                3600,
+                datetime(2026, 12, 15, tzinfo=UTC),
+                None,
+            ),
+        ]
+        for policy_id, family, rev, cfg, window_sec, vf, vt in policy_rows:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.policy
+                      (tenant_id, id, family, rev, thresholds, window_sec, valid_from, valid_to)
+                    VALUES (:t, :id, :family, :rev, CAST(:thresholds AS jsonb), :window, :vf, :vt)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": policy_id,
+                    "family": family,
+                    "rev": rev,
+                    "thresholds": json.dumps(cfg, ensure_ascii=False),
+                    "window": window_sec,
+                    "vf": vf,
+                    "vt": vt,
+                },
+            )
+        history_rows = [
+            (
+                "00000000-0000-0000-0000-0000000000c1",
+                "draft",
+                "创建预警规则草稿",
+                datetime(2026, 12, 1, tzinfo=UTC),
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c1",
+                "approve",
+                "审批通过并发布生效",
+                datetime(2026, 12, 1, 0, 1, tzinfo=UTC),
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c2",
+                "draft",
+                "创建预警规则草稿",
+                datetime(2026, 12, 15, tzinfo=UTC),
+                demo.ACCOUNTS_BY_KEY["admin"].person_id,
+            ),
+        ]
+        for policy_id, transition, reason, effective_at, actor_id in history_rows:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.policy_history
+                      (tenant_id, id, policy_id, actor_id, transition, reason, effective_at)
+                    VALUES (:t, :id, :policy, :actor, :transition, :reason, :effective_at)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-policy-history:{policy_id}:{transition}")),
+                    "policy": policy_id,
+                    "actor": str(actor_id),
+                    "transition": transition,
+                    "reason": reason,
+                    "effective_at": effective_at,
+                },
+            )
+        scan_signals = [
+            ("MCU-3201/苏州仓", "2026-12-20 11:10", "3"),
+            ("MCU-3201/苏州仓", "2026-12-20 11:15", "4"),
+            ("MCU-3201/苏州仓", "2026-12-20 11:20", "3"),
+            ("MCU-3201/苏州仓", "2026-12-20 11:25", "6"),
+            ("MCU-3201/苏州仓", "2026-12-20 11:30", "4"),
+        ]
+        for index, (subject, observed_text, value) in enumerate(scan_signals, start=1):
+            observed_at = datetime.strptime(observed_text, "%Y-%m-%d %H:%M").replace(tzinfo=UTC)
+            evidence = json.dumps(
+                {
+                    "family": "库存覆盖天数",
+                    "unit": "天",
+                    "org_id": str(demo.ORG_HUADONG),
+                    "value": value,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.signal
+                      (tenant_id, origin, external, subject, observed_at, evidence)
+                    VALUES (:t, 'metric_scan', :ext, :subject, :observed_at, :evidence)
+                    ON CONFLICT (tenant_id, origin, external) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "ext": f"demo-policy-scan-{index}",
+                    "subject": subject,
+                    "observed_at": observed_at,
+                    "evidence": evidence,
+                },
+            )
         conn.commit()
 
 

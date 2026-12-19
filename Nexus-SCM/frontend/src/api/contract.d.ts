@@ -5153,6 +5153,37 @@ export interface components {
             window_sec: number;
             /** @example 示例 */
             unit: string;
+            /**
+             * @description upper=指标高于阈值触发；lower=指标低于阈值触发
+             * @default upper
+             * @enum {string}
+             */
+            direction: "upper" | "lower";
+            /**
+             * @description 等于阈值时是否触发（包含关系）
+             * @default true
+             */
+            include_equal: boolean;
+            /**
+             * @description 恢复时等于恢复值是否视为已恢复
+             * @default true
+             */
+            recovery_include_equal: boolean;
+            /**
+             * @description 候选等级：1 低危、2 中危、3 高危、4 严重
+             * @default 2
+             */
+            level: number;
+            /**
+             * Format: uuid
+             * @description 负责人；默认当前操作者
+             */
+            owner_id?: string;
+            /**
+             * @description 对象粒度
+             * @default subject
+             */
+            subject_scope: string;
         };
         PoliciesReplayInput: {
             /**
@@ -5220,6 +5251,34 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @description 指标单位 */
+            unit?: string;
+            /** @enum {string} */
+            direction?: "upper" | "lower";
+            include_equal?: boolean;
+            recovery_include_equal?: boolean;
+            level?: number;
+            /** Format: uuid */
+            owner_id?: string;
+            /** Format: uuid */
+            org_id?: string;
+            subject_scope?: string;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_to?: string;
+            replay?: components["schemas"]["PoliciesReplaySummary"];
+            history?: {
+                /** Format: uuid */
+                actor_id: string;
+                /** @enum {string} */
+                transition: "draft" | "approve" | "disable" | "rollback";
+                reason: string;
+                /** Format: date-time */
+                effective_at: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
         };
         PoliciesRowPage: {
             /** @description 当前页数据 */
@@ -9636,6 +9695,49 @@ export interface components {
             definition_version: string;
             /** Format: date */
             definition_effective_from: string;
+        };
+        PoliciesReplaySummary: {
+            /** Format: uuid */
+            snapshot_id?: string;
+            /** Format: uuid */
+            job_id?: string;
+            /** Format: date-time */
+            cutoff?: string;
+            /** Format: date-time */
+            window_start?: string;
+            /** Format: date-time */
+            window_end?: string;
+            observations?: number;
+            invalid_observations?: number;
+            /** @description 连续异常区间去重后的主事件命中数 */
+            hits?: number;
+            /** @description 触发观测总数 */
+            trigger_hits?: number;
+            /** @description 恢复前连续命中合并数 */
+            merged_hits?: number;
+            recovered_intervals?: number;
+            false_positives?: number;
+            false_positive_risks?: {
+                /** Format: uuid */
+                risk_id: string;
+                fingerprint: string;
+                conclusion: string;
+                /** Format: date-time */
+                closed_at: string;
+            }[];
+            events?: {
+                index: number;
+                subject: string;
+                /** Format: date-time */
+                started_at: string;
+                /** Format: date-time */
+                recovered_at: string | null;
+                trigger_hits: number;
+                merged_hits: number;
+                previous_event_index: number | null;
+                evidence_externals: string[];
+            }[];
+            digest?: string;
         };
     };
     responses: {

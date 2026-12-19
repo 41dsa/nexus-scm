@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 23（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P17、P21、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P08 已完成，待提交后进入下一项） |
-| 下一项 | P14 风险监控 / 预警规则（另有 P24/P44/P47/P50/P51/P33/P35/P55/P62/P22/P32/P06 可开始） |
+| 已完成 | 24（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P28、P29、P34、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P14 已完成，待提交后进入下一项） |
+| 下一项 | P24 采购与订单 / 订单履约（另有 P44/P47/P50/P51/P11/P33/P35/P55/P62/P22/P32/P06 可开始） |
 
 ## 已完成任务
 
@@ -39,6 +39,7 @@
 | P29 | 库存管理 / 库存健康 | GET /inventory-health 覆盖天数/安全与物理缺口/效期/呆滞分类与零日耗处理；真实前端页面与 Playwright 三宽度截图 |
 | P34 | 物流运输 / 运单管理 | GET /shipments 箱号/运单/运段/采购行互查、同运单多行计数为一、运输段交接；真实前端页面与 Playwright 三宽度截图 |
 | P08 | 供应链控制塔 / 指标分析 | OTIF 口径/签收来源/到期范围/排除条件、多行整单齐套与分批签收集齐套时刻、目标偏差百分点、跨期趋势与口径可比性及变动日期、分母明细含到期未签收订单、无到期订单不适用不报满分；真实页面与 Playwright 三宽度截图 |
+| P14 | 风险监控 / 预警规则 | 阈值/方向/包含关系/滞回区与恢复值校验、发布前强制历史回放、去重命中与已裁定误报、连续命中合并追加证据、恢复复发关联前案、发布/停用/回退历史与旧版自动停止；真实页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -46,20 +47,20 @@
 
 ## 下一项任务
 
-**P14 风险监控 / 预警规则**（依赖 F05 F08，已就绪）
+**P24 采购与订单 / 订单履约**（依赖 F05 F06，已就绪）
 
-验收要点：RSK-022 至 RSK-027。等于阈值时按配置的包含关系触发，连续命中只更新一次。
+验收要点：ORD-011 至 ORD-015。缺汇率保留原币并提示无法合计，不按一比一转换。
 
 建议步骤：
 
-1. `python3 task.py P14`，按需读取 `/policies*`、`/risk-trends`、`/risks` 契约与 `risk.policy`、`risk.policy_history`、`risk.signal`、`risk.risk` 表，以及 docs/DESIGN_SYSTEM.md 与原型页面锚点。
-2. 复用 F08 版本化计算输入/指标口径与 F04 幂等、任务、审计；规则发布前校验阈值边界包含关系、作用组织/范围与版本；连续命中按指纹/静默窗口去重，只更新同一风险/信号而不重复建单。
-3. 前端实现规则列表/筛选/详情抽屉/新增或草稿/发布/停用/回放，按设计系统完成键盘、窄屏与状态提示；补后端测试与 Playwright 三宽度截图到 `docs/evidence/P14/`。
+1. `python3 task.py P24`，按需读取 `/orders`、`/order-history`、`/commitments`、`/commitments/revise` 等契约与 `plan.sales`、`plan.line`、`plan.pod`、`buy.po`、`buy.lotplan`、`buy.promise`、`fin.fx` 表及 docs/DESIGN_SYSTEM.md / 原型。
+2. 复用 F08 的 FxConverter 与单位/缺值口径、F06 事件接入（订单/签收/承诺修订）和 F04 幂等/任务；汇总时缺汇率保留原币且不给不完整合计，不按 1:1 折算。
+3. 前端实现订单履约列表/筛选/详情抽屉/汇总，处理空态、错误与键盘；补后端测试和 Playwright 三宽度截图到 `docs/evidence/P24/`。
 
 关键前置事实：
 
-- 指标聚合与规则计算基础：`app/core/calc.py`、`app/core/metrics.py`；幂等/任务：`app/core/idempotency.py`、`app/core/jobs.py`。
-- 演示管理员已具备指标与规则权限时需在 `seed.py`/`seed_demo.py` 增补对应动作码并重跑种子。
+- 汇率与缺值计算：`app/core/calc.py`（FxConverter、aggregate_to_target）；指标与 OTIF 参考 `app/modules/gov/indicators.py`。
+- 演示管理员权限需按契约 x-permission 增补并重跑种子。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
 ## 已通过的测试
@@ -74,7 +75,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 908.61 kB（gzip 292.73 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，171 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: uv run pytest` | 通过，175 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |

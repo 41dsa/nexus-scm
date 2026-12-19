@@ -17,6 +17,7 @@ from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
+from app.modules.gov.policies import router as policies_router
 from app.modules.gov.session import router as session_router
 from app.modules.gov.shipments import router as shipments_router
 from app.modules.gov.suppliers import router as suppliers_router
@@ -35,6 +36,7 @@ router.include_router(events_router)
 router.include_router(audits_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)
+router.include_router(policies_router)
 router.include_router(tasks_router)
 router.include_router(notifications_router)
 router.include_router(connectors_router)

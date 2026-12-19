@@ -32979,6 +32979,44 @@
             "examples": [
               "示例"
             ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "upper",
+              "lower"
+            ],
+            "default": "upper",
+            "description": "upper=指标高于阈值触发；lower=指标低于阈值触发"
+          },
+          "include_equal": {
+            "type": "boolean",
+            "default": true,
+            "description": "等于阈值时是否触发（包含关系）"
+          },
+          "recovery_include_equal": {
+            "type": "boolean",
+            "default": true,
+            "description": "恢复时等于恢复值是否视为已恢复"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 2,
+            "description": "候选等级：1 低危、2 中危、3 高危、4 严重"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "负责人；默认当前操作者"
+          },
+          "subject_scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "default": "subject",
+            "description": "对象粒度"
           }
         },
         "additionalProperties": false,
@@ -33132,6 +33170,97 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "指标单位"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "upper",
+              "lower"
+            ]
+          },
+          "include_equal": {
+            "type": "boolean"
+          },
+          "recovery_include_equal": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replay": {
+            "$ref": "#/components/schemas/PoliciesReplaySummary"
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "actor_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "transition": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "approve",
+                    "disable",
+                    "rollback"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "effective_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "actor_id",
+                "transition",
+                "reason",
+                "effective_at",
+                "created_at"
+              ]
+            }
           }
         },
         "additionalProperties": false,
@@ -44158,6 +44287,166 @@
           "definition_version",
           "definition_effective_from"
         ]
+      },
+      "PoliciesReplaySummary": {
+        "type": "object",
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cutoff": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "连续异常区间去重后的主事件命中数"
+          },
+          "trigger_hits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "触发观测总数"
+          },
+          "merged_hits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "恢复前连续命中合并数"
+          },
+          "recovered_intervals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "false_positives": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "false_positive_risks": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "risk_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "fingerprint": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "conclusion": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "closed_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "risk_id",
+                "fingerprint",
+                "conclusion",
+                "closed_at"
+              ]
+            }
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "recovered_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "trigger_hits": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "merged_hits": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "previous_event_index": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "evidence_externals": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "subject",
+                "started_at",
+                "recovered_at",
+                "trigger_hits",
+                "merged_hits",
+                "previous_event_index",
+                "evidence_externals"
+              ]
+            }
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
