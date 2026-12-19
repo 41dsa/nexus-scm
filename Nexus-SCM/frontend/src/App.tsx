@@ -33,6 +33,9 @@ const RolePermissionsPage = lazy(() =>
 const OrganizationsPage = lazy(() =>
   import("./pages/OrganizationsPage").then((module) => ({ default: module.OrganizationsPage })),
 );
+const TasksPage = lazy(() =>
+  import("./pages/TasksPage").then((module) => ({ default: module.TasksPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -70,6 +73,7 @@ const router = createBrowserRouter([
       { path: "p/63", element: <LazyRoute><AuditLogPage /></LazyRoute> },
       { path: "p/60", element: <LazyRoute><RolePermissionsPage /></LazyRoute> },
       { path: "p/61", element: <LazyRoute><OrganizationsPage /></LazyRoute> },
+      { path: "p/3", element: <LazyRoute><TasksPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

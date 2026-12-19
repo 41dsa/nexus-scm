@@ -47,6 +47,10 @@ const STYLES: Record<string, StatusStyle> = {
   deny: { label: "拒绝", color: "#B42336", background: "#FBE6EA" },
   revoked: { label: "已撤销", color: "#536479", background: "#EEF1F5" },
   scheduled: { label: "待生效", color: "#245DA6", background: "#E5EEF9" },
+  claimed: { label: "已认领", color: "#245DA6", background: "#E5EEF9" },
+  processing: { label: "处理中", color: "#915000", background: "#FFF2D6" },
+  completed: { label: "已完成", color: "#147541", background: "#E3F4EC" },
+  overdue: { label: "已逾期", color: "#B42336", background: "#FBE6EA" },
 };
 
 const LABEL_ONLY: Record<string, string> = {

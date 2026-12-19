@@ -12,6 +12,7 @@ from app.modules.gov.jobs import router as jobs_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.session import router as session_router
+from app.modules.gov.tasks import router as tasks_router
 from app.modules.gov.users import router as users_router
 
 router = APIRouter()
@@ -24,3 +25,4 @@ router.include_router(events_router)
 router.include_router(audits_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)
+router.include_router(tasks_router)
