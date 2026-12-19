@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 11（F01、F02、F03、F04、F05、F06、P03、P59、P60、P61、P63） |
-| 进行中 | 无（P03 已完成，待提交后进入下一项） |
-| 下一项 | F07 审批与外部动作内核（或 F09/P04/P62 等可开始项） |
+| 已完成 | 12（F01、F02、F03、F04、F05、F06、P03、P04、P59、P60、P61、P63） |
+| 进行中 | 无（P04 已完成，待提交后进入下一项） |
+| 下一项 | F07 审批与外部动作内核（或 F09/P62/P24/P34/P54 等可开始项） |
 
 ## 已完成任务
 
@@ -26,6 +26,7 @@
 | P60 | 系统管理 / 角色权限 | GET /permissions、/permissions/grant 组织边界与有效期、/permissions/preview 差异与兼岗提示、/permissions/revoke 立即撤权；真实前端页面与 Playwright 三宽度截图 |
 | P61 | 系统管理 / 组织架构 | GET /organizations、/organizations/create、/preview 影响预览与摘要、/move 防环与摘要漂移校验、/close 交接前置；真实前端页面与 Playwright 三宽度截图 |
 | P03 | 智能工作台 / 待办中心 | GET /tasks 筛选/游标/逾期升级通知、/tasks/claim 并发仅一次成功、/tasks/transfer 保留时限、/tasks/complete 凭证校验与父事件复核；真实前端页面与 Playwright 三宽度截图 |
+| P04 | 智能工作台 / 消息中心 | GET /notifications 仅本人/脱敏原单、/subscribe 渠道订阅、/read 仅本人未读减一、/retry 失败外部通知重试不改业务状态、同渠道去重累计次数；真实前端页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -62,7 +63,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 903.82 kB（gzip 291.45 kB），自检页独立 chunk 245.85 kB |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，115 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5） |
+| `backend: uv run pytest` | 通过，120 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0002_audit_privileges` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
