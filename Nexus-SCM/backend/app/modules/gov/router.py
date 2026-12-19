@@ -17,6 +17,7 @@ from app.modules.gov.notifications import router as notifications_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.session import router as session_router
+from app.modules.gov.shipments import router as shipments_router
 from app.modules.gov.suppliers import router as suppliers_router
 from app.modules.gov.tasks import router as tasks_router
 from app.modules.gov.tiers import router as tiers_router
@@ -42,3 +43,4 @@ router.include_router(inventory_router)
 router.include_router(inventory_health_router)
 router.include_router(suppliers_router)
 router.include_router(tiers_router)
+router.include_router(shipments_router)

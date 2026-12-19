@@ -36987,6 +36987,60 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "运单编号（同运单多行共享同一 shipment_id）"
+          },
+          "legs": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "运单运输段",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "seq": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "origin_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "target_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "planned_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "eta": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actual_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "carrier": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "seq",
+                "origin_id",
+                "target_id",
+                "planned_at"
+              ]
+            }
           }
         },
         "additionalProperties": false,

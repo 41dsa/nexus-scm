@@ -6840,6 +6840,28 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /**
+             * Format: uuid
+             * @description 运单编号（同运单多行共享同一 shipment_id）
+             */
+            shipment_id?: string;
+            /** @description 运单运输段 */
+            legs?: {
+                /** Format: uuid */
+                id: string;
+                seq: number;
+                /** Format: uuid */
+                origin_id: string;
+                /** Format: uuid */
+                target_id: string;
+                /** Format: date-time */
+                planned_at: string;
+                /** Format: date-time */
+                eta?: string;
+                /** Format: date-time */
+                actual_at?: string;
+                carrier?: string;
+            }[];
         };
         ShipmentsRowPage: {
             /** @description 当前页数据 */

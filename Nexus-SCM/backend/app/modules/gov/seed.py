@@ -40,6 +40,13 @@ DEMO_STOCK_SHANGHAI_ID = UUID("00000000-0000-0000-0000-000000000081")
 DEMO_MOVE_ID = UUID("00000000-0000-0000-0000-000000000082")
 DEMO_JOURNAL_ID = UUID("00000000-0000-0000-0000-000000000083")
 DEMO_JOURNAL2_ID = UUID("00000000-0000-0000-0000-000000000084")
+DEMO_SHIPMENT_ID = UUID("00000000-0000-0000-0000-0000000000b3")
+DEMO_CARGO_IDS = (
+    UUID("00000000-0000-0000-0000-0000000000b0"),
+    UUID("00000000-0000-0000-0000-0000000000b1"),
+    UUID("00000000-0000-0000-0000-0000000000b2"),
+)
+DEMO_LEG_ID = UUID("00000000-0000-0000-0000-0000000000b4")
 DEMO_TIER2_SUPPLIER_ID = UUID("00000000-0000-0000-0000-000000000090")
 DEMO_TIER1B_SUPPLIER_ID = UUID("00000000-0000-0000-0000-000000000091")
 DEMO_TIER3_SUPPLIER_ID = UUID("00000000-0000-0000-0000-000000000092")
@@ -96,6 +103,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "supplier-performance.read",
             "tiers.read",
             "tiers.document",
+            "shipments.read",
             "orders.read",
             "order-history.read",
             "purchase-lines.read",
@@ -224,6 +232,9 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "suppliers.export",
             "tiers.read",
             "tiers.document",
+            "workspace.read",
+            "workspace.save-view",
+            "shipments.read",
         ),
         fields=("*",),
     ),

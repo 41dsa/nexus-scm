@@ -435,6 +435,54 @@ def seed_data(engine) -> None:
                 "at": now - timedelta(days=1),
             },
         )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.shipment (tenant_id, id, ref_no, mode, carrier)
+                VALUES (:t, :id, 'M-700', 'ROAD', '模拟承运商')
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": str(demo.DEMO_SHIPMENT_ID)},
+        )
+        for index, cargo_id in enumerate(demo.DEMO_CARGO_IDS):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.cargo
+                      (tenant_id, id, shipment_id, move_id, box, seq, qty, uom)
+                    VALUES (:t, :id, :shipment, :move, 'BOX-001', :seq, 200, 'EA')
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(cargo_id),
+                    "shipment": str(demo.DEMO_SHIPMENT_ID),
+                    "move": str(demo.DEMO_MOVE_ID),
+                    "seq": index + 1,
+                },
+            )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.leg
+                  (tenant_id, id, shipment_id, origin_id, target_id, seq, planned_at, eta, actual_at)
+                VALUES (:t, :id, :shipment, :origin, :target, 1, :planned, :eta, :actual)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(demo.DEMO_LEG_ID),
+                "shipment": str(demo.DEMO_SHIPMENT_ID),
+                "origin": str(demo.SITE_SUZHOU),
+                "target": str(demo.SITE_SHANGHAI),
+                "planned": valid_from + timedelta(days=2),
+                "eta": valid_from + timedelta(days=3),
+                "actual": valid_from + timedelta(days=3, hours=2),
+            },
+        )
         conn.commit()
 
 
