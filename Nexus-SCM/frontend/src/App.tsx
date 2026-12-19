@@ -81,6 +81,9 @@ const KnowledgePage = lazy(() =>
 const EfficiencyPage = lazy(() =>
   import("./pages/EfficiencyPage").then((module) => ({ default: module.EfficiencyPage })),
 );
+const SavingsPage = lazy(() =>
+  import("./pages/SavingsPage").then((module) => ({ default: module.SavingsPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -134,6 +137,7 @@ const router = createBrowserRouter([
       { path: "p/44", element: <LazyRoute><AgentsPage /></LazyRoute> },
       { path: "p/47", element: <LazyRoute><KnowledgePage /></LazyRoute> },
       { path: "p/50", element: <LazyRoute><EfficiencyPage /></LazyRoute> },
+      { path: "p/51", element: <LazyRoute><SavingsPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

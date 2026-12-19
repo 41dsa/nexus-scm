@@ -41597,6 +41597,100 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "value_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "share_amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reversal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "reversed",
+              "reversal"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "voucher_ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "voucher_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "voucher_item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "gross": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cost": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "residual": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "overlap": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -41666,6 +41760,30 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SavingsSummary"
+          },
+          "baselines": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/SavingsBaselineBrief"
+            }
+          },
+          "vouchers": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/SavingsVoucherBrief"
+            }
+          },
+          "value_events": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/SavingsValueEventBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -45129,6 +45247,237 @@
           "negative_rows",
           "cash_conversion",
           "note"
+        ]
+      },
+      "SavingsSummary": {
+        "type": "object",
+        "properties": {
+          "share_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reversed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reversal_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "negative_net_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "share_count",
+          "confirmed_count",
+          "reversed_count",
+          "reversal_count",
+          "negative_net_count",
+          "note"
+        ]
+      },
+      "SavingsVoucherBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_ver": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "used": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "row_ver",
+          "period",
+          "ref_no",
+          "seq",
+          "item",
+          "amount",
+          "used",
+          "balance",
+          "currency"
+        ]
+      },
+      "SavingsBaselineBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_ver": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "cohort": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "volume": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "rate": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "row_ver",
+          "period",
+          "cohort",
+          "volume",
+          "rate",
+          "currency",
+          "snapshot_id"
+        ]
+      },
+      "SavingsValueEventBrief": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "baseline_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cohort": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "gross": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cost": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "residual": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "overlap": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "net": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "conclusion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "baseline_id",
+          "cohort",
+          "snapshot_id",
+          "gross",
+          "cost",
+          "residual",
+          "overlap",
+          "net",
+          "currency",
+          "conclusion",
+          "author_id"
         ]
       }
     },

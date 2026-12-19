@@ -1475,6 +1475,141 @@ def seed_data(engine) -> None:
                     "conclusion": conclusion,
                 },
             )
+        # P51 成本收益演示：费用基线已在 P50 录入；补充财务凭证、直接节省与负差额事件、分摊与冲销
+        p51_benefits = [
+            (
+                "nexus-p51-benefit:pos",
+                "异常分析",
+                "500",
+                "50",
+                "0",
+                "0",
+                "物流费用优化确认直接节省",
+            ),
+            (
+                "nexus-p51-benefit:neg",
+                "异常分析",
+                "50",
+                "80",
+                "0",
+                "0",
+                "负差额：实际支出高于基准，仍须登记",
+            ),
+            (
+                "nexus-p51-benefit:avail",
+                "报告生成",
+                "800",
+                "100",
+                "0",
+                "0",
+                "仓储费用优化确认节省",
+            ),
+        ]
+        benefit_map: dict[str, str] = {}
+        for key_name, cohort, gross, cost, residual, overlap, conclusion in p51_benefits:
+            benefit_id = str(uuid5(NAMESPACE_URL, key_name))
+            benefit_map[key_name] = benefit_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.benefit
+                      (tenant_id, id, baseline_id, author_id, kind, cost, residual, overlap,
+                       gross, hours, currency, conclusion)
+                    VALUES (:t, :id, :baseline, :author, 'direct', :cost, :residual, :overlap,
+                            :gross, 0, 'CNY', :conclusion)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET cost = EXCLUDED.cost, residual = EXCLUDED.residual,
+                        overlap = EXCLUDED.overlap, gross = EXCLUDED.gross,
+                        conclusion = EXCLUDED.conclusion
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": benefit_id,
+                    "baseline": baseline_ids[cohort],
+                    "author": str(demo.ACCOUNTS_BY_KEY["admin"].person_id),
+                    "cost": cost,
+                    "residual": residual,
+                    "overlap": overlap,
+                    "gross": gross,
+                    "conclusion": conclusion,
+                },
+            )
+        p51_vouchers = [
+            ("V1", "VCH-2026-001", 1, "logistics", "1000"),
+            ("V2", "VCH-2026-002", 1, "warehousing", "500"),
+            ("V3", "VCH-2026-003", 1, "freight", "1000"),
+        ]
+        voucher_map: dict[str, str] = {}
+        for key_name, ref_no, seq, item, amount in p51_vouchers:
+            voucher_id = str(uuid5(NAMESPACE_URL, f"nexus-p51-voucher:{key_name}"))
+            voucher_map[key_name] = voucher_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.voucher
+                      (tenant_id, id, org_id, period, ref_no, seq, item, amount, currency, used)
+                    VALUES (:t, :id, :org, '2026-12-01', :ref, :seq, :item, :amount, 'CNY', 0)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET amount = EXCLUDED.amount, item = EXCLUDED.item
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": voucher_id,
+                    "org": str(demo.ORG_HUADONG),
+                    "ref": ref_no,
+                    "seq": seq,
+                    "item": item,
+                    "amount": amount,
+                },
+            )
+        p51_shares = [
+            ("S1", "nexus-p51-benefit:pos", "V1", "300", "SHARE-DEMO-001", None),
+            ("S2", "nexus-p51-benefit:avail", "V1", "200", "SHARE-DEMO-002", None),
+            ("S3", "nexus-p51-benefit:pos", "V2", "100", "SHARE-DEMO-003", None),
+            ("R3", "nexus-p51-benefit:pos", "V2", "100", "REV-DEMO-003", "S3"),
+        ]
+        share_ids: dict[str, str] = {
+            key_name: str(uuid5(NAMESPACE_URL, f"nexus-p51-share:{key_name}"))
+            for key_name, *_ in p51_shares
+        }
+        for key_name, benefit_key, voucher_key, amount, ref_no, reversal_key in p51_shares:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.share
+                      (tenant_id, id, value_id, voucher_id, reviewer_id, amount, ref_no, reversal_id)
+                    VALUES (:t, :id, :value, :voucher, :reviewer, :amount, :ref, :reversal)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": share_ids[key_name],
+                    "value": benefit_map[benefit_key],
+                    "voucher": voucher_map[voucher_key],
+                    "reviewer": str(demo.ACCOUNTS_BY_KEY["finance"].person_id),
+                    "amount": amount,
+                    "ref": ref_no,
+                    "reversal": share_ids[reversal_key] if reversal_key else None,
+                },
+            )
+        for voucher_id in voucher_map.values():
+            conn.execute(
+                text(
+                    """
+                    UPDATE fin.voucher v
+                    SET used = COALESCE((
+                      SELECT SUM(CASE WHEN s.reversal_id IS NULL THEN s.amount ELSE -s.amount END)
+                      FROM fin.share s
+                      WHERE s.tenant_id = v.tenant_id AND s.voucher_id = v.id
+                    ), 0)
+                    WHERE v.tenant_id = :t AND v.id = :id
+                    """
+                ),
+                {"t": str(demo.TENANT_ID), "id": voucher_id},
+            )
         conn.commit()
 
 

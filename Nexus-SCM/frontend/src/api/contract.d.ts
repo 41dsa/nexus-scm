@@ -8628,6 +8628,36 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            value_id?: string;
+            share_amount?: string;
+            /** Format: uuid */
+            reviewer_id?: string;
+            ref_no?: string;
+            /** Format: uuid */
+            reversal_id?: string;
+            /** @enum {string} */
+            state?: "confirmed" | "reversed" | "reversal";
+            /** Format: date */
+            period?: string;
+            voucher_ref_no?: string;
+            voucher_seq?: number;
+            voucher_item?: string;
+            kind?: string;
+            gross?: string;
+            cost?: string;
+            residual?: string;
+            overlap?: string;
+            conclusion?: string;
+            /** Format: uuid */
+            author_id?: string;
+            /** Format: uuid */
+            baseline_id?: string;
+            cohort?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            /** Format: date-time */
+            created_at?: string;
         };
         SavingsRowPage: {
             /** @description 当前页数据 */
@@ -8656,6 +8686,10 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["SavingsSummary"];
+            baselines?: components["schemas"]["SavingsBaselineBrief"][];
+            vouchers?: components["schemas"]["SavingsVoucherBrief"][];
+            value_events?: components["schemas"]["SavingsValueEventBrief"][];
         };
         BenefitsRegisterInput: {
             /** Format: uuid */
@@ -9932,6 +9966,60 @@ export interface components {
             negative_rows: number;
             cash_conversion: boolean;
             note: string;
+        };
+        SavingsSummary: {
+            share_count: number;
+            confirmed_count: number;
+            reversed_count: number;
+            reversal_count: number;
+            negative_net_count: number;
+            note: string;
+        };
+        SavingsVoucherBrief: {
+            /** Format: uuid */
+            id: string;
+            row_ver: number;
+            /** Format: date */
+            period: string;
+            ref_no: string;
+            seq: number;
+            item: string;
+            amount: string;
+            used: string;
+            balance: string;
+            currency: string;
+        };
+        SavingsBaselineBrief: {
+            /** Format: uuid */
+            id: string;
+            row_ver: number;
+            /** Format: date */
+            period: string;
+            cohort: string;
+            volume: string;
+            rate: string;
+            currency: string;
+            /** Format: uuid */
+            snapshot_id: string;
+        };
+        SavingsValueEventBrief: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: uuid */
+            baseline_id: string | null;
+            cohort: string | null;
+            /** Format: uuid */
+            snapshot_id: string | null;
+            gross: string;
+            cost: string;
+            residual: string;
+            overlap: string;
+            net: string;
+            currency: string;
+            conclusion: string;
+            /** Format: uuid */
+            author_id: string;
         };
     };
     responses: {

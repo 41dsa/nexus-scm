@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 28（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P24、P28、P29、P34、P44、P47、P50、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P50 已完成，待提交后进入下一项） |
-| 下一项 | P51 业务价值 / 成本收益（另有 P11/P27/P30/P33/P35/P43/P48/P55/P45/P62/P22/P32/P06 可开始） |
+| 已完成 | 29（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P14、P17、P21、P24、P28、P29、P34、P44、P47、P50、P51、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P51 已完成，待提交后进入下一项） |
+| 下一项 | P11 风险监控 / 事件中心（另有 P27/P30/P33/P35/P43/P48/P53/P55/P45/P62/P22/P32/P06 可开始） |
 
 ## 已完成任务
 
@@ -44,6 +44,7 @@
 | P44 | AI 中心 / 智能体管理 | 目录职责/责任组织/允许工具/启停状态、成功失败与失败率/费用趋势、手动运行授权只读工具与预算熔断、停用与定时触发阻断、在途与已发动作保留对账；真实页面与 Playwright 三宽度截图 |
 | P47 | AI 中心 / 企业知识库 | 文档录入与分片、审核通过才入索引/禁止自审、驳回与到期续期、同源新修订替代、撤回后退出检索且历史引用失效、组织/权限隔离与过滤分页；迁移 0004；真实页面与 Playwright 三宽度截图 |
 | P50 | 业务价值 / 效率分析 | 可比任务组工时对比、人工与等待时间分开、共同趋势修正前后差值、单位分钟差×完成量÷60折算释放工时、单位耗时不变不产生节省与负改善如实保留、不折算现金；真实页面与 Playwright 三宽度截图 |
+| P51 | 业务价值 / 成本收益 | 费用基线冻结、凭证分摊净额上限、登记/复核人分离、仅直接节省可分摊、负差额保留、全额冲销关联原分摊并恢复余额；金额字段权限、组织隔离与过滤分页；真实页面与 Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -51,20 +52,19 @@
 
 ## 下一项任务
 
-**P51 业务价值 / 成本收益**（依赖 F05 F07 F06，已就绪）
+**P11 风险监控 / 事件中心**（依赖 F05 P14，已就绪）
 
-验收要点：VAL-011 至 VAL-016。分摊超过凭证净额时拒绝，负差额仍须登记。
+验收要点：RSK-006 至 RSK-010。选中后其中一条被关闭，仅跳过该条并列出原因。
 
 建议步骤：
 
-1. `python3 task.py P51`，按需读取 `/savings*`、`/value-summary*` 契约与 `fin.baseline`、`fin.voucher`、`fin.share`、`fin.benefit` 表及 docs/DESIGN_SYSTEM.md / 原型。
-2. 复用 F07 幂等/任务/审计与 F08 指标口径；确认收益须关联凭证行、分摊比例合计不超过 100%、跨事件按批准比例拆分、冲销关联原行并保留历史；负差额保留不截断为零。
-3. 前端实现成本收益列表/筛选/详情抽屉/基线、分摊、冲销与复核操作；补后端测试和 Playwright 三宽度截图到 `docs/evidence/P51/`。
+1. `python3 task.py P11`，按需读取 `/risks`、`/resolution/*`、`/risk-evidence/*`、`/risk-trends` 等契约与 `risk.risk`、`risk.task`、`risk.timeline`、`risk.signal` 表及 docs/DESIGN_SYSTEM.md / 原型。
+2. 复用 P14 归并产生的主事件与 F07 幂等/审计；实现事件列表筛选、批量选中后逐条状态校验（关闭/已结案跳过并列出原因）、风险详情与状态流转、证据与处置任务关联；补后端测试和 Playwright 三宽度截图到 `docs/evidence/P11/`。
 
 关键前置事实：
 
-- 幂等与任务：`app/core/idempotency.py`、`app/core/jobs.py`；审计：`app/core/audit.py`；金额舍入：`app/core/calc.py`。
-- 演示管理员权限需按契约 x-permission 增补并重跑种子。
+- 预警规则与主事件归并：`app/modules/gov/policies.py`（risk.risk/signal）；幂等与审计：`app/core/idempotency.py`、`app/core/audit.py`。
+- 演示管理员需按契约 x-permission 增补并重跑种子。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
 ## 已通过的测试
@@ -79,7 +79,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 908.61 kB（gzip 292.73 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，187 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P24 4 + P44 3 + P47 3 + P50 2 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: uv run pytest` | 通过，190 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P14 4 + P24 4 + P44 3 + P47 3 + P50 2 + P51 3 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
