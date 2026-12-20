@@ -3238,6 +3238,268 @@ def seed_data(engine) -> None:
                     ),
                 },
             )
+        # P36 异常分析演示：>48h 实际延误、预测 ETA 延误、恰好 48h 边界运段与更正证据
+        from app.core.storage import LocalObjectStore as _P36Store
+        from app.core.storage import compute_checksum as _p36_checksum
+
+        p36_org = str(demo.ORG_HUADONG)
+        p36_actor = str(demo.ACCOUNTS_BY_KEY["planner"].person_id)
+        p36_sites = {
+            "SZ": str(demo.SITE_SUZHOU),
+            "HZ": str(uuid5(NAMESPACE_URL, "nexus-p33-site:HZ")),
+            "NJ": str(uuid5(NAMESPACE_URL, "nexus-p33-site:NJ")),
+            "NB": str(uuid5(NAMESPACE_URL, "nexus-p33-site:NB")),
+        }
+        p36_order_line = str(uuid5(NAMESPACE_URL, "nexus-sales-line:SO-DEMO-2026-12-03:1"))
+        p36_risks = {
+            "port": (str(uuid5(NAMESPACE_URL, "nexus-p36-risk:port")), "P36-港口拥堵演示", 3, datetime(2026, 12, 15, 8, 0, tzinfo=UTC)),
+            "weather": (str(uuid5(NAMESPACE_URL, "nexus-p36-risk:weather")), "P36-极端天气演示", 4, datetime(2026, 12, 17, 8, 0, tzinfo=UTC)),
+        }
+        for risk_id, fingerprint, level, detected in p36_risks.values():
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.risk
+                      (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at,
+                       closed_at, state, conclusion)
+                    VALUES (:t, :id, :org, :owner, :fp, :level, :detected, NULL, 'open', NULL)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, owner_id = EXCLUDED.owner_id,
+                        fingerprint = EXCLUDED.fingerprint, level = EXCLUDED.level,
+                        detected_at = EXCLUDED.detected_at, closed_at = NULL,
+                        state = 'open', conclusion = NULL
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": risk_id,
+                    "org": p36_org,
+                    "owner": p36_actor,
+                    "fp": fingerprint,
+                    "level": level,
+                    "detected": detected,
+                },
+            )
+        p36_legs = [
+            (
+                "01", "SHP-P36-DEMO-01", "延误模拟A", "SZ", "NJ",
+                datetime(2026, 12, 16, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 19, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 19, 12, 0, tzinfo=UTC),
+                True,
+            ),
+            (
+                "02", "SHP-P36-DEMO-02", "延误模拟B", "SZ", "HZ",
+                datetime(2026, 12, 17, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 0, 0, tzinfo=UTC),
+                None,
+                False,
+            ),
+            (
+                "03", "SHP-P36-DEMO-03", "延误模拟C", "SZ", "NB",
+                datetime(2026, 12, 15, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 16, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 17, 0, 0, tzinfo=UTC),
+                False,
+            ),
+        ]
+        p36_shipment_ids: dict[str, str] = {}
+        p36_leg_ids: dict[str, str] = {}
+        for suffix, ref_no, carrier, origin_key, target_key, planned, eta, actual, has_milestone in p36_legs:
+            shipment_id = str(uuid5(NAMESPACE_URL, f"nexus-p36-shipment:{suffix}"))
+            leg_id = str(uuid5(NAMESPACE_URL, f"nexus-p36-leg:{suffix}"))
+            p36_shipment_ids[suffix] = shipment_id
+            p36_leg_ids[suffix] = leg_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.shipment (tenant_id, id, ref_no, mode, carrier)
+                    VALUES (:t, :id, :ref, 'ROAD', :carrier)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET ref_no = EXCLUDED.ref_no, mode = EXCLUDED.mode, carrier = EXCLUDED.carrier
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": shipment_id,
+                    "ref": ref_no,
+                    "carrier": carrier,
+                },
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.leg
+                      (tenant_id, id, shipment_id, origin_id, target_id, seq,
+                       planned_at, eta, actual_at, prev_actual_at, delay_corrected_at)
+                    VALUES (:t, :id, :ship, :origin, :target, 1, :planned, :eta, :actual, NULL, NULL)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET origin_id = EXCLUDED.origin_id, target_id = EXCLUDED.target_id,
+                        planned_at = EXCLUDED.planned_at, eta = EXCLUDED.eta,
+                        actual_at = EXCLUDED.actual_at, prev_actual_at = NULL,
+                        delay_corrected_at = NULL
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": leg_id,
+                    "ship": shipment_id,
+                    "origin": p36_sites[origin_key],
+                    "target": p36_sites[target_key],
+                    "planned": planned,
+                    "eta": eta,
+                    "actual": actual,
+                },
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.cargo
+                      (tenant_id, id, shipment_id, line_id, box, seq, qty, uom)
+                    VALUES (:t, :id, :ship, :line, :box, 1, 1, 'EA')
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p36-cargo:{suffix}")),
+                    "ship": shipment_id,
+                    "line": p36_order_line,
+                    "box": f"P36-BOX-{suffix}",
+                },
+            )
+            if has_milestone and actual is not None:
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO logi.milestone
+                          (tenant_id, id, leg_id, seq, location, occurred_at, received_at, zone,
+                           corrected_at, prev_location, prev_occurred_at, prev_received_at, evidence_id)
+                        VALUES (:t, :id, :leg, 1, :loc, :at, :at, 'Asia/Shanghai',
+                                NULL, NULL, NULL, NULL, NULL)
+                        ON CONFLICT (tenant_id, leg_id, seq) DO UPDATE
+                        SET location = EXCLUDED.location, occurred_at = EXCLUDED.occurred_at,
+                            received_at = EXCLUDED.received_at, corrected_at = NULL,
+                            prev_location = NULL, prev_occurred_at = NULL,
+                            prev_received_at = NULL, evidence_id = NULL
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(uuid5(NAMESPACE_URL, f"nexus-p36-milestone:{suffix}")),
+                        "leg": leg_id,
+                        "loc": "SITE-NJ",
+                        "at": actual,
+                    },
+                )
+        p36_impacts = [
+            (
+                "1-weather", "weather", p36_shipment_ids["01"],
+                f"shipment:{p36_shipment_ids['01']}",
+                datetime(2026, 12, 16, tzinfo=UTC), datetime(2026, 12, 19, 12, tzinfo=UTC),
+            ),
+            (
+                "1-port", "port", p36_leg_ids["01"],
+                f"leg:{p36_leg_ids['01']}",
+                datetime(2026, 12, 16, tzinfo=UTC), datetime(2026, 12, 19, 12, tzinfo=UTC),
+            ),
+            (
+                "2-port", "port", p36_leg_ids["02"],
+                f"{p36_sites['SZ']}:{p36_sites['HZ']}",
+                datetime(2026, 12, 17, tzinfo=UTC), datetime(2026, 12, 20, tzinfo=UTC),
+            ),
+            (
+                "3-port", "port", p36_leg_ids["03"],
+                f"leg:{p36_leg_ids['03']}",
+                datetime(2026, 12, 15, tzinfo=UTC), datetime(2026, 12, 17, tzinfo=UTC),
+            ),
+        ]
+        for suffix, risk_key, _line, path_key, from_at, end_at in p36_impacts:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.impact
+                      (tenant_id, id, risk_id, line_id, snapshot_id, path_key, qty, from_at, end_at)
+                    VALUES (:t, :id, :risk, :line, :snap, :path, 10, :from_at, :end_at)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET risk_id = EXCLUDED.risk_id, line_id = EXCLUDED.line_id,
+                        snapshot_id = EXCLUDED.snapshot_id, path_key = EXCLUDED.path_key,
+                        qty = EXCLUDED.qty, from_at = EXCLUDED.from_at, end_at = EXCLUDED.end_at
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p36-impact:{suffix}")),
+                    "risk": p36_risks[risk_key][0],
+                    "line": p36_order_line,
+                    "snap": policy_snapshot_id,
+                    "path": path_key,
+                    "from_at": from_at,
+                    "end_at": end_at,
+                },
+            )
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.po
+                  (tenant_id, id, source_id, org_id, doc_no, seq, uom, due_at, qty, cancelled)
+                VALUES (:t, :id, :source, :org, 'PO-P36-DEMO-01', 1, 'EA', :due, 100, 0)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET source_id = EXCLUDED.source_id, doc_no = EXCLUDED.doc_no, seq = EXCLUDED.seq,
+                    org_id = EXCLUDED.org_id, uom = EXCLUDED.uom, due_at = EXCLUDED.due_at,
+                    qty = EXCLUDED.qty, cancelled = EXCLUDED.cancelled
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(uuid5(NAMESPACE_URL, "nexus-p36-po:1")),
+                "source": str(demo.DEMO_SOURCE_TIER2_ID),
+                "org": p36_org,
+                "due": datetime(2026, 12, 19, 0, 0, tzinfo=UTC),
+            },
+        )
+        p36_file_id = "00000000-0000-0000-0000-0000000000aa"
+        p36_bytes = b"P36 late arrival message evidence (demo)"
+        p36_digest = _p36_checksum(p36_bytes)
+        _P36Store().put_bytes(p36_file_id, p36_bytes)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.file_ref
+                  (tenant_id, id, org_id, object_key, digest, classification, retain_until, legal_hold)
+                VALUES (:t, :id, :org, :key, :digest, 'delay_evidence', '2027-12-31', false)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET org_id = EXCLUDED.org_id, object_key = EXCLUDED.object_key,
+                    digest = EXCLUDED.digest, classification = EXCLUDED.classification,
+                    retain_until = EXCLUDED.retain_until
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p36_file_id,
+                "org": p36_org,
+                "key": f"{demo.TENANT_ID}/{p36_org}/p36-delay-evidence.txt",
+                "digest": p36_digest,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.job
+                  (tenant_id, id, org_id, actor_id, job_key, kind, state, attempts)
+                VALUES (:t, :id, :org, :actor, :key, 'files.scan', 'succeeded', 1)
+                ON CONFLICT (tenant_id, job_key) DO UPDATE
+                SET state = 'succeeded', attempts = GREATEST(gov.job.attempts, 1)
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(uuid5(NAMESPACE_URL, f"nexus-p36-scan-job:{p36_file_id}")),
+                "org": p36_org,
+                "actor": p36_actor,
+                "key": f"files.scan:{p36_file_id}",
+            },
+        )
         conn.commit()
 
 

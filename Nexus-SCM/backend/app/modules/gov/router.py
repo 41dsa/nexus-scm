@@ -9,6 +9,7 @@ from app.modules.gov.assistant import router as assistant_router
 from app.modules.gov.audits import router as audits_router
 from app.modules.gov.batches import router as batches_router
 from app.modules.gov.connectors import router as connectors_router
+from app.modules.gov.delays import router as delays_router
 from app.modules.gov.efficiency import router as efficiency_router
 from app.modules.gov.events import router as events_router
 from app.modules.gov.files import router as files_router
@@ -47,6 +48,7 @@ router.include_router(session_router)
 router.include_router(runs_router)
 router.include_router(risks_router)
 router.include_router(risk_trends_router)
+router.include_router(delays_router)
 router.include_router(returns_router)
 router.include_router(savings_router)
 router.include_router(jobs_router)

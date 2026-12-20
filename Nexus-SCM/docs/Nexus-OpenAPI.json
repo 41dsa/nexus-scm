@@ -13668,7 +13668,9 @@
           "logi.leg",
           "logi.milestone",
           "risk.impact",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.file_ref",
+          "gov.audit"
         ],
         "x-requirements": [
           "SCM-FR-LOG-019"
@@ -13878,7 +13880,15 @@
         "x-tables": [
           "logi.leg",
           "logi.milestone",
-          "risk.impact"
+          "risk.impact",
+          "logi.shipment",
+          "logi.cargo",
+          "plan.line",
+          "plan.sales",
+          "buy.po",
+          "buy.source",
+          "risk.risk",
+          "gov.snapshot"
         ],
         "x-requirements": [
           "SCM-FR-LOG-016",
@@ -38779,6 +38789,97 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "origin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "route_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "planned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actual_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrival_basis": {
+            "type": "string",
+            "enum": [
+              "actual",
+              "eta_predicted",
+              "missing"
+            ]
+          },
+          "predicted": {
+            "type": "boolean"
+          },
+          "deviation_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "risk_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "affected_lines": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/DelayAffectedLine"
+            }
+          },
+          "purchase_lines": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/DelayPurchaseLine"
+            }
           }
         },
         "additionalProperties": false,
@@ -38845,6 +38946,9 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DelaysSummary"
           }
         },
         "additionalProperties": false,
@@ -49278,6 +49382,253 @@
           "window_to",
           "event_count",
           "events"
+        ]
+      },
+      "DelayAffectedLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sales_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "open_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "required": [
+          "line_id"
+        ]
+      },
+      "DelayPurchaseLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "po_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doc_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cancelled": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "po_id",
+          "doc_no",
+          "seq",
+          "material_id",
+          "qty"
+        ]
+      },
+      "DelayRouteCluster": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "route_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "origin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waybill_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_delay_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "avg_delay_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "required": [
+          "route_key",
+          "origin_id",
+          "target_id",
+          "origin_code",
+          "target_code",
+          "leg_count",
+          "waybill_count",
+          "total_delay_hours",
+          "avg_delay_hours"
+        ]
+      },
+      "DelayCauseCluster": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_delay_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "line_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "cause",
+          "leg_count",
+          "total_delay_hours",
+          "line_count"
+        ]
+      },
+      "DelaysSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "threshold_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "comparator": {
+            "type": "string",
+            "enum": [
+              ">"
+            ]
+          },
+          "total_delays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_delay_hours": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "route_clusters": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/DelayRouteCluster"
+            }
+          },
+          "cause_clusters": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/DelayCauseCluster"
+            }
+          },
+          "affected_lines": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/DelayAffectedLine"
+            }
+          },
+          "purchase_lines": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/DelayPurchaseLine"
+            }
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "threshold_hours",
+          "comparator",
+          "total_delays",
+          "total_delay_hours",
+          "route_clusters",
+          "cause_clusters",
+          "affected_lines",
+          "purchase_lines",
+          "note"
         ]
       }
     },

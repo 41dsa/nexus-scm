@@ -7327,6 +7327,34 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            shipment_id?: string;
+            ref_no?: string;
+            carrier?: string;
+            mode?: string;
+            /** Format: uuid */
+            origin_id?: string;
+            /** Format: uuid */
+            target_id?: string;
+            origin_code?: string;
+            target_code?: string;
+            route_key?: string;
+            /** Format: date-time */
+            planned_at?: string;
+            /** Format: date-time */
+            eta?: string;
+            /** Format: date-time */
+            actual_at?: string;
+            /** Format: date-time */
+            arrival_at?: string;
+            /** @enum {string} */
+            arrival_basis?: "actual" | "eta_predicted" | "missing";
+            predicted?: boolean;
+            deviation_hours?: string;
+            /** Format: uuid */
+            risk_id?: string;
+            affected_lines?: components["schemas"]["DelayAffectedLine"][];
+            purchase_lines?: components["schemas"]["DelayPurchaseLine"][];
         };
         DelaysRowPage: {
             /** @description 当前页数据 */
@@ -7355,6 +7383,7 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["DelaysSummary"];
         };
         CarriersRow: {
             /**
@@ -10903,6 +10932,66 @@ export interface components {
             window_to: string;
             event_count: number;
             events: components["schemas"]["RiskDrillEvent"][];
+        };
+        DelayAffectedLine: {
+            /** Format: uuid */
+            line_id: string;
+            order_no?: string;
+            /** Format: uuid */
+            sales_id?: string;
+            customer?: string;
+            /** Format: uuid */
+            material_id?: string;
+            /** Format: date-time */
+            due_at?: string;
+            qty?: string;
+            open_qty?: string;
+        };
+        DelayPurchaseLine: {
+            /** Format: uuid */
+            po_id: string;
+            doc_no: string;
+            seq: number;
+            /** Format: uuid */
+            source_id?: string;
+            /** Format: uuid */
+            material_id: string;
+            uom?: string;
+            qty: string;
+            cancelled?: string;
+            /** Format: date-time */
+            due_at?: string;
+        };
+        DelayRouteCluster: {
+            route_key: string;
+            /** Format: uuid */
+            origin_id: string;
+            /** Format: uuid */
+            target_id: string;
+            origin_code: string;
+            target_code: string;
+            leg_count: number;
+            waybill_count: number;
+            total_delay_hours: string;
+            avg_delay_hours: string;
+        };
+        DelayCauseCluster: {
+            cause: string;
+            leg_count: number;
+            total_delay_hours: string;
+            line_count: number;
+        };
+        DelaysSummary: {
+            threshold_hours: string;
+            /** @enum {string} */
+            comparator: ">";
+            total_delays: number;
+            total_delay_hours: string;
+            route_clusters: components["schemas"]["DelayRouteCluster"][];
+            cause_clusters: components["schemas"]["DelayCauseCluster"][];
+            affected_lines: components["schemas"]["DelayAffectedLine"][];
+            purchase_lines: components["schemas"]["DelayPurchaseLine"][];
+            note: string;
         };
     };
     responses: {

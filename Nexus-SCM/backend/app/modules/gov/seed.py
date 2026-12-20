@@ -222,6 +222,8 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         role_code="system_admin",
         actions=(
             "risk-trends.read",
+            "delays.read",
+            "delays.correct",
             "map.read",
             "map.import-nodes",
             "imports.preview",
