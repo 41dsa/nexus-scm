@@ -8503,6 +8503,37 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            trace?: string;
+            /** Format: uuid */
+            org_id?: string;
+            /** Format: uuid */
+            agent_id?: string;
+            agent_name?: string;
+            /** Format: uuid */
+            actor_id?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            duration_ms?: number;
+            tool_count?: number;
+            error_tool_call_count?: number;
+            write_tool_call_count?: number;
+            /** Format: uuid */
+            replay_of?: string;
+            replay_step?: number;
+            manual_revision?: string;
+            /** Format: uuid */
+            revised_by?: string;
+            /** Format: date-time */
+            revised_at?: string;
+            answer?: string;
+            tool_calls?: components["schemas"]["RunsToolCall"][];
+            citations?: components["schemas"]["RunsCitation"][];
         };
         RunsRowPage: {
             /** @description 当前页数据 */
@@ -8531,6 +8562,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["RunsSummary"];
+            agents?: components["schemas"]["RunsAgentBrief"][];
         };
         ValueSummaryRebuildInput: {
             /**
@@ -10491,6 +10524,58 @@ export interface components {
             code: string;
             family: string;
             uom: string;
+        };
+        RunsToolCall: {
+            /** Format: uuid */
+            id: string;
+            step: number;
+            tool: string;
+            outcome: string;
+            args_hash: string;
+            request_key: string;
+            params: Record<string, never>;
+            redacted_fields: string[];
+            duration_ms: number;
+            is_write: boolean;
+            error_text?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        RunsCitation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            doc_id?: string;
+            source_key?: string;
+            locator: string;
+            fragment: string;
+            /** Format: date-time */
+            source_at: string;
+            invalid: boolean;
+        };
+        RunsCostTotal: {
+            currency: string;
+            amount: string;
+        };
+        RunsSummary: {
+            run_count: number;
+            ok_count: number;
+            error_tool_calls: number;
+            write_tool_calls: number;
+            replayed_count: number;
+            total_tokens: number;
+            cost_totals: components["schemas"]["RunsCostTotal"][];
+        };
+        RunsAgentBrief: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            identity_id: string;
         };
     };
     responses: {
@@ -18352,6 +18437,10 @@ export interface operations {
                 trace?: string;
                 /** @description run_id */
                 run_id?: string;
+                /** @description 按运行结果筛选 */
+                outcome?: string;
+                /** @description 按智能体筛选 */
+                agent_id?: string;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

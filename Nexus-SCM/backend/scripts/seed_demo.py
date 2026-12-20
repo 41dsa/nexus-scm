@@ -2597,6 +2597,159 @@ def seed_data(engine) -> None:
                     "fragment": fragment,
                 },
             )
+        # P48 运行日志演示：更新 P43 运行留痕，并补充外部写入成功+后续只读步骤失败的重放边界样本
+        p48_org = str(demo.ORG_HUADONG)
+        p48_agent = "00000000-0000-0000-0000-0000000000e1"
+        p48_actor = str(demo.ACCOUNTS_BY_KEY["admin"].person_id)
+        p48_t1 = datetime(2026, 12, 20, 11, 40, tzinfo=UTC)
+        p48_t2 = datetime(2026, 12, 20, 11, 40, 1, 500000, tzinfo=UTC)
+        conn.execute(
+            text(
+                """
+                UPDATE ai.run
+                SET org_id = :org, trace = 'tr-demo-p43-001',
+                    started_at = :t1, finished_at = :t2, duration_ms = 850
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p43_run_id,
+                "org": p48_org,
+                "t1": p48_t1,
+                "t2": p48_t2,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                UPDATE ai.tool_call
+                SET params = CAST(:params AS jsonb), duration_ms = 120, is_write = false,
+                    started_at = :t1, finished_at = :t2
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": "00000000-0000-0000-0000-0000000000c4",
+                "params": json.dumps(
+                    {"material_code": "MCU-3201", "site_code": "WH-SUZHOU", "price": "999"},
+                    ensure_ascii=False,
+                ),
+                "t1": p48_t1,
+                "t2": p48_t2,
+            },
+        )
+        p48_run_id = "00000000-0000-0000-0000-0000000000c5"
+        p48_revised_at = datetime(2026, 12, 20, 11, 50, tzinfo=UTC)
+        p48_answer = "外部写入步骤成功，后续只读步骤失败；人工复核仅重放只读步骤，不重复触发写入。"
+        p48_details = {"note": "P48 演示：外部写入成功后后续步骤失败", "mode": "demo"}
+        conn.execute(
+            text(
+                """
+                INSERT INTO ai.run
+                  (tenant_id, id, agent_id, actor_id, snapshot_id, model, config_hash,
+                   cost, currency, tokens, outcome, answer, details, org_id, trace,
+                   started_at, finished_at, duration_ms, manual_revision, revised_by, revised_at)
+                VALUES (:t, :id, :agent, :actor, :snap, 'nexus-local/assistant-1', 'demo-p48-config',
+                        0.05, 'CNY', 90, 'partial', :answer, CAST(:details AS jsonb), :org,
+                        'tr-p48-demo-001', :t1, :t2, 900,
+                        '人工复核：写入回执已对账，仅重放只读步骤', :actor, :revised_at)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET outcome = EXCLUDED.outcome, answer = EXCLUDED.answer,
+                    details = EXCLUDED.details, org_id = EXCLUDED.org_id,
+                    trace = EXCLUDED.trace, started_at = EXCLUDED.started_at,
+                    finished_at = EXCLUDED.finished_at, duration_ms = EXCLUDED.duration_ms,
+                    manual_revision = EXCLUDED.manual_revision,
+                    revised_by = EXCLUDED.revised_by, revised_at = EXCLUDED.revised_at
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p48_run_id,
+                "agent": p48_agent,
+                "actor": p48_actor,
+                "snap": policy_snapshot_id,
+                "answer": p48_answer,
+                "details": json.dumps(p48_details, ensure_ascii=False),
+                "org": p48_org,
+                "t1": p48_t1,
+                "t2": p48_t2,
+                "revised_at": p48_revised_at,
+            },
+        )
+        p48_calls = [
+            (
+                "00000000-0000-0000-0000-0000000000c6",
+                1,
+                "external_write_order",
+                "ok",
+                "demo-write-hash",
+                "AI-demo-p48-01",
+                {"order_no": "SO-DEMO-P48", "amount": "1200", "api_token": "demo-secret-token"},
+                True,
+                300,
+                None,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c7",
+                2,
+                "risk_overview",
+                "error",
+                "demo-risk-hash",
+                "AI-demo-p48-02",
+                {"level": 3},
+                False,
+                180,
+                "工具执行失败：RuntimeError: 风险服务超时",
+            ),
+        ]
+        for (
+            call_id,
+            step,
+            tool_name,
+            outcome,
+            args_hash,
+            request_key,
+            params,
+            is_write,
+            duration_ms,
+            error_text,
+        ) in p48_calls:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.tool_call
+                      (tenant_id, id, run_id, step, tool, args_hash, outcome, request_key,
+                       params, duration_ms, is_write, error_text, started_at, finished_at)
+                    VALUES (:t, :id, :run, :step, :tool, :args_hash, :outcome, :key,
+                            CAST(:params AS jsonb), :duration_ms, :is_write, :error_text,
+                            :t1, :t2)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET tool = EXCLUDED.tool, args_hash = EXCLUDED.args_hash,
+                        outcome = EXCLUDED.outcome, request_key = EXCLUDED.request_key,
+                        params = EXCLUDED.params, duration_ms = EXCLUDED.duration_ms,
+                        is_write = EXCLUDED.is_write, error_text = EXCLUDED.error_text,
+                        started_at = EXCLUDED.started_at, finished_at = EXCLUDED.finished_at
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": call_id,
+                    "run": p48_run_id,
+                    "step": step,
+                    "tool": tool_name,
+                    "args_hash": args_hash,
+                    "outcome": outcome,
+                    "key": request_key,
+                    "params": json.dumps(params, ensure_ascii=False),
+                    "duration_ms": duration_ms,
+                    "is_write": is_write,
+                    "error_text": error_text,
+                    "t1": p48_t1,
+                    "t2": p48_t2,
+                },
+            )
         conn.commit()
 
 

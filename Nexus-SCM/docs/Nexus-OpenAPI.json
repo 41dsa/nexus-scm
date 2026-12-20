@@ -18993,7 +18993,20 @@
           "ai.tool_call",
           "ai.cite",
           "ai.agent",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.org",
+          "gov.person",
+          "gov.audit",
+          "gov.snapshot",
+          "gov.file_ref",
+          "logi.stock",
+          "logi.site",
+          "plan.material",
+          "risk.risk",
+          "fin.share",
+          "fin.voucher",
+          "logi.shipment",
+          "logi.leg"
         ],
         "x-requirements": [
           "SCM-FR-AI-032",
@@ -19104,7 +19117,20 @@
           "ai.tool_call",
           "ai.cite",
           "ai.agent",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.org",
+          "gov.person",
+          "gov.audit",
+          "gov.snapshot",
+          "gov.file_ref",
+          "logi.stock",
+          "logi.site",
+          "plan.material",
+          "risk.risk",
+          "fin.share",
+          "fin.voucher",
+          "logi.shipment",
+          "logi.leg"
         ],
         "x-requirements": [
           "SCM-FR-AI-033"
@@ -19248,6 +19274,27 @@
               "format": "uuid"
             },
             "description": "run_id"
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "description": "按运行结果筛选"
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "按智能体筛选"
           }
         ],
         "security": [
@@ -19317,7 +19364,20 @@
           "ai.run",
           "ai.tool_call",
           "ai.cite",
-          "ai.agent"
+          "ai.agent",
+          "gov.org",
+          "gov.person",
+          "gov.audit",
+          "gov.snapshot",
+          "gov.file_ref",
+          "logi.stock",
+          "logi.site",
+          "plan.material",
+          "risk.risk",
+          "fin.share",
+          "fin.voucher",
+          "logi.shipment",
+          "logi.leg"
         ],
         "x-requirements": [
           "SCM-FR-AI-030",
@@ -41624,6 +41684,99 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "trace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agent_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error_tool_call_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "write_tool_call_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "replay_of": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replay_step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "manual_revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "revised_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revised_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "tool_calls": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/RunsToolCall"
+            }
+          },
+          "citations": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/RunsCitation"
+            }
           }
         },
         "additionalProperties": false,
@@ -41693,6 +41846,16 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RunsSummary"
+          },
+          "agents": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/RunsAgentBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -47410,6 +47573,220 @@
           "code",
           "family",
           "uom"
+        ]
+      },
+      "RunsToolCall": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "args_hash": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "request_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "params": {
+            "type": "object"
+          },
+          "redacted_fields": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_write": {
+            "type": "boolean"
+          },
+          "error_text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "tool",
+          "outcome",
+          "args_hash",
+          "request_key",
+          "params",
+          "redacted_fields",
+          "duration_ms",
+          "is_write"
+        ]
+      },
+      "RunsCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doc_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "fragment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "source_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invalid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "locator",
+          "fragment",
+          "source_at",
+          "invalid"
+        ]
+      },
+      "RunsCostTotal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ]
+      },
+      "RunsSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "run_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ok_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error_tool_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "write_tool_calls": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "replayed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost_totals": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/RunsCostTotal"
+            }
+          }
+        },
+        "required": [
+          "run_count",
+          "ok_count",
+          "error_tool_calls",
+          "write_tool_calls",
+          "replayed_count",
+          "total_tokens",
+          "cost_totals"
+        ]
+      },
+      "RunsAgentBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "identity_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "identity_id"
         ]
       }
     },

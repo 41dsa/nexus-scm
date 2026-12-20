@@ -468,6 +468,37 @@ def _redact_value(value: Any, scope: Scope) -> tuple[Any, set[str]]:
     return walk(value), hidden
 
 
+def _sanitize_tool_params(args: Any, scope: Scope) -> Any:
+    """工具参数字段脱敏：敏感字段与无权字段替换为 [REDACTED]，限制长度。"""
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, dict):
+            result: dict[str, Any] = {}
+            for key, nested in value.items():
+                name = str(key)
+                lower = name.lower()
+                if (
+                    _is_sensitive_key(name)
+                    or lower in {"token", "api_token", "secret", "password", "authorization", "credential"}
+                    or name in scope.denied_fields
+                ):
+                    result[name] = "[REDACTED]"
+                else:
+                    result[name] = walk(nested)
+            return result
+        if isinstance(value, list):
+            return [walk(entry) for entry in value]
+        if isinstance(value, tuple):
+            return [walk(entry) for entry in value]
+        if isinstance(value, str):
+            return value if len(value) <= 200 else value[:199] + "…"
+        if isinstance(value, (Decimal, UUID)):
+            return str(value)
+        return value
+
+    return walk(args)
+
+
 ApprovalVerifier = Callable[[GatewayContext, UUID, str, str, Scope], bool]
 FallbackHandler = Callable[[GatewayContext], str | None]
 
@@ -588,6 +619,8 @@ class AiGateway:
         approval_uuid: UUID | None = None
         allowed = False
         scope_now = self._scope(context)
+        wall_started = datetime.now(UTC)
+        monotonic_started = time.monotonic()
         spec = self.registry.get(tool_name)
         validated_args: dict[str, Any] = {}
         if tool_name not in allowed_tools:
@@ -650,13 +683,21 @@ class AiGateway:
                     )
         if approval_uuid is None and spec is not None and spec.write:
             approval_uuid = self._existing_approval_id(context, context.approval_id)
+        wall_finished = datetime.now(UTC)
+        duration_ms = max(0, int((time.monotonic() - monotonic_started) * 1000))
+        sanitized_params = _sanitize_tool_params(
+            raw_args if isinstance(raw_args, Mapping) else validated_args, scope_now
+        )
         if context.session is not None and run_persisted:
             context.session.execute(
                 text(
                     """
                     INSERT INTO ai.tool_call
-                      (tenant_id, run_id, approval_id, step, tool, args_hash, outcome, request_key)
-                    VALUES (:tenant, :run, :approval, :step, :tool, :args_hash, :outcome, :key)
+                      (tenant_id, run_id, approval_id, step, tool, args_hash, outcome, request_key,
+                       params, duration_ms, is_write, error_text, started_at, finished_at)
+                    VALUES (:tenant, :run, :approval, :step, :tool, :args_hash, :outcome, :key,
+                            CAST(:params AS jsonb), :duration_ms, :is_write, :error_text,
+                            :started_at, :finished_at)
                     """
                 ),
                 {
@@ -668,6 +709,12 @@ class AiGateway:
                     "args_hash": args_hash,
                     "outcome": outcome,
                     "key": request_key,
+                    "params": canonical_json(sanitized_params),
+                    "duration_ms": duration_ms,
+                    "is_write": bool(spec.write) if spec is not None else False,
+                    "error_text": None if allowed else (reason[:500] or None),
+                    "started_at": wall_started,
+                    "finished_at": wall_finished,
                 },
             )
         audit(
@@ -758,6 +805,7 @@ class AiGateway:
 
         run_id = uuid4()
         started = time.monotonic()
+        wall_started = datetime.now(UTC)
         at = context.now or datetime.now(UTC)
         audit_events: list[dict[str, Any]] = []
 
@@ -771,9 +819,11 @@ class AiGateway:
                     """
                     INSERT INTO ai.run
                       (tenant_id, id, agent_id, actor_id, risk_id, snapshot_id, model,
-                       config_hash, cost, currency, tokens, outcome, answer)
+                       config_hash, cost, currency, tokens, outcome, answer,
+                       org_id, trace, started_at)
                     VALUES (:tenant, :id, :agent, :actor, :risk, :snapshot, :model,
-                            :config_hash, 0, :currency, 0, 'running', NULL)
+                            :config_hash, 0, :currency, 0, 'running', NULL,
+                            :org, :trace, :started_at)
                     """
                 ),
                 {
@@ -786,6 +836,9 @@ class AiGateway:
                     "model": self.provider.model_id,
                     "config_hash": config_hash,
                     "currency": run_limits.currency,
+                    "org": str(context.org_id),
+                    "trace": context.trace,
+                    "started_at": wall_started,
                 },
             )
             run_persisted = True
@@ -1077,12 +1130,15 @@ class AiGateway:
                 stop_reason = f"达到最大步骤 {run_limits.max_steps}"
 
         if run_persisted and context.session is not None:
+            wall_finished = datetime.now(UTC)
+            run_duration_ms = max(0, int((time.monotonic() - started) * 1000))
             context.session.execute(
                 text(
                     """
                     UPDATE ai.run
                     SET model = :model, cost = :cost, currency = :currency, tokens = :tokens,
-                        outcome = :outcome, answer = :answer
+                        outcome = :outcome, answer = :answer, finished_at = :finished_at,
+                        duration_ms = :duration_ms
                     WHERE tenant_id = :tenant AND id = :id
                     """
                 ),
@@ -1093,6 +1149,8 @@ class AiGateway:
                     "tokens": total_tokens,
                     "outcome": outcome,
                     "answer": answer if answer else None,
+                    "finished_at": wall_finished,
+                    "duration_ms": run_duration_ms,
                     "tenant": str(context.tenant_id),
                     "id": str(run_id),
                 },
