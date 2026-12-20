@@ -4092,6 +4092,77 @@ def seed_data(engine) -> None:
             ),
             {"t": str(demo.TENANT_ID), "po": p22_cancel_po},
         )
+        # P32 库存调拨演示：两仓调拨行、在途与已放行数量、来源占用
+        p32_sites = {
+            "SZ": str(demo.SITE_SUZHOU),
+            "SH": str(uuid5(NAMESPACE_URL, "nexus-p33-site:HZ")),
+        }
+        p32_material = str(demo.MATERIAL_ID)
+        p32_stock_id = str(uuid5(NAMESPACE_URL, "nexus-p32-stock:sz"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.stock
+                  (tenant_id, id, site_id, material_id, bin_code, lot, good, blocked,
+                   reserved, rev)
+                VALUES (:t, :id, :site, :mat, 'B1', 'P32-L1', 900, 0, 100, 1)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET site_id = EXCLUDED.site_id, material_id = EXCLUDED.material_id,
+                    bin_code = EXCLUDED.bin_code, lot = EXCLUDED.lot,
+                    good = EXCLUDED.good, blocked = EXCLUDED.blocked,
+                    reserved = EXCLUDED.reserved
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p32_stock_id,
+                "site": p32_sites["SZ"],
+                "mat": p32_material,
+            },
+        )
+        p32_move_id = "00000000-0000-0000-0000-0000000000e8"
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.move
+                  (tenant_id, id, origin_id, target_id, material_id, ref_no, qty, shipped,
+                   received, released, lost, returned, cancelled)
+                VALUES (:t, :id, :origin, :target, :mat, 'MV-P32-DEMO-01', 700, 700, 400, 250,
+                        0, 0, 0)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET origin_id = EXCLUDED.origin_id, target_id = EXCLUDED.target_id,
+                    material_id = EXCLUDED.material_id, qty = EXCLUDED.qty,
+                    shipped = EXCLUDED.shipped, received = EXCLUDED.received,
+                    released = EXCLUDED.released, lost = EXCLUDED.lost,
+                    returned = EXCLUDED.returned, cancelled = EXCLUDED.cancelled
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p32_move_id,
+                "origin": p32_sites["SZ"],
+                "target": p32_sites["SH"],
+                "mat": p32_material,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.stock
+                  (tenant_id, id, site_id, material_id, bin_code, lot, good, blocked,
+                   reserved, rev)
+                VALUES (:t, '00000000-0000-0000-0000-0000000000ea', :site, :mat, 'TRANSFER',
+                        'MV-P32-DEMO-01', 250, 0, 0, 0)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET good = EXCLUDED.good, blocked = EXCLUDED.blocked, reserved = EXCLUDED.reserved
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "site": p32_sites["SH"],
+                "mat": p32_material,
+            },
+        )
         conn.commit()
 
 

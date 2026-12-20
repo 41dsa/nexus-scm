@@ -12085,7 +12085,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-023",
@@ -12201,7 +12209,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-024"
@@ -12316,7 +12332,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-025"
@@ -12430,7 +12454,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-026"
@@ -12546,7 +12578,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-027"
@@ -12661,7 +12701,15 @@
           "logi.journal",
           "decide.action",
           "gov.request_record",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-028"
@@ -12900,7 +12948,15 @@
           "logi.receipt",
           "logi.journal",
           "decide.action",
-          "logi.transfer_event"
+          "logi.transfer_event",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.person",
+          "plan.material",
+          "logi.site",
+          "gov.snapshot",
+          "decide.approval"
         ],
         "x-requirements": [
           "SCM-FR-INV-023",
@@ -38285,6 +38341,46 @@
             "examples": [
               "700.00"
             ]
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reserved": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "no_direct_route",
+              "expired_material"
+            ]
+          },
+          "last_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -38361,6 +38457,37 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TransferSummary"
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TransferEventBrief"
+            }
+          },
+          "stocks": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TransferStockBrief"
+            }
+          },
+          "snapshots": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/TransferSnapshotBrief"
+            }
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/TransferFileBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -52278,6 +52405,243 @@
         ]
       },
       "PurchaseFileBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "classification",
+          "digest"
+        ]
+      },
+      "TransferEventBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "move_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dispatch",
+              "loss",
+              "return",
+              "cancel",
+              "release",
+              "reserve"
+            ]
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "external_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "move_id",
+          "kind",
+          "qty",
+          "external_key",
+          "occurred_at"
+        ]
+      },
+      "TransferStockBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "good": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "blocked": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "reserved": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "free": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "site_code",
+          "material_id",
+          "lot",
+          "good",
+          "blocked",
+          "reserved",
+          "free"
+        ]
+      },
+      "TransferSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total_moves": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draft": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_transit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partially_received": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_in_transit": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_received": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_released": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_lost": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_cancelled": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "total_moves",
+          "draft",
+          "reserved",
+          "in_transit",
+          "partially_received",
+          "completed",
+          "total_qty",
+          "total_in_transit",
+          "total_received",
+          "total_released",
+          "total_lost",
+          "total_cancelled",
+          "note"
+        ]
+      },
+      "TransferSnapshotBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cutoff": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "cutoff"
+        ]
+      },
+      "TransferFileBrief": {
         "type": "object",
         "additionalProperties": false,
         "properties": {

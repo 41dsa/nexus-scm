@@ -7070,6 +7070,17 @@ export interface components {
             cancelled: string;
             /** @example 700.00 */
             in_transit: string;
+            origin_code?: string;
+            target_code?: string;
+            material_code?: string;
+            reserved?: string;
+            /** Format: uuid */
+            approval_id?: string;
+            /** @enum {string} */
+            route_status?: "available" | "no_direct_route" | "expired_material";
+            last_note?: string;
+            /** Format: date-time */
+            created_at?: string;
         };
         TransfersRowPage: {
             /** @description 当前页数据 */
@@ -7098,6 +7109,11 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["TransferSummary"];
+            events?: components["schemas"]["TransferEventBrief"][];
+            stocks?: components["schemas"]["TransferStockBrief"][];
+            snapshots?: components["schemas"]["TransferSnapshotBrief"][];
+            files?: components["schemas"]["TransferFileBrief"][];
         };
         TrackingRow: {
             /**
@@ -11657,6 +11673,64 @@ export interface components {
             note: string;
         };
         PurchaseFileBrief: {
+            /** Format: uuid */
+            id: string;
+            classification: string;
+            digest: string;
+        };
+        TransferEventBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            move_id: string;
+            /** @enum {string} */
+            kind: "dispatch" | "loss" | "return" | "cancel" | "release" | "reserve";
+            qty: string;
+            external_key: string;
+            /** Format: date-time */
+            occurred_at: string;
+            note?: string;
+            /** Format: uuid */
+            evidence_id?: string;
+        };
+        TransferStockBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            site_id: string;
+            site_code: string;
+            /** Format: uuid */
+            material_id: string;
+            lot: string;
+            bin_code?: string;
+            good: string;
+            blocked: string;
+            reserved: string;
+            free: string;
+            material_code?: string;
+        };
+        TransferSummary: {
+            total_moves: number;
+            draft: number;
+            reserved: number;
+            in_transit: number;
+            partially_received: number;
+            completed: number;
+            total_qty: string;
+            total_in_transit: string;
+            total_received: string;
+            total_released: string;
+            total_lost: string;
+            total_cancelled: string;
+            note: string;
+        };
+        TransferSnapshotBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            cutoff: string;
+        };
+        TransferFileBrief: {
             /** Format: uuid */
             id: string;
             classification: string;

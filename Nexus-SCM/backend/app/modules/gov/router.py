@@ -47,6 +47,7 @@ from app.modules.gov.suppliers import router as suppliers_router
 from app.modules.gov.tasks import router as tasks_router
 from app.modules.gov.tiers import router as tiers_router
 from app.modules.gov.tracking import router as tracking_router
+from app.modules.gov.transfers import router as transfers_router
 from app.modules.gov.users import router as users_router
 from app.modules.gov.workspace import router as workspace_router
 
@@ -56,6 +57,7 @@ router.include_router(runs_router)
 router.include_router(risks_router)
 router.include_router(risk_trends_router)
 router.include_router(quality_router)
+router.include_router(transfers_router)
 router.include_router(purchase_lines_router)
 router.include_router(intelligence_router)
 router.include_router(approval_routes_router)

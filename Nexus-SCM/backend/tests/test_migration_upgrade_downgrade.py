@@ -74,7 +74,7 @@ def test_upgrade_from_empty_database_creates_full_schema(scratch_database) -> No
             "0006_journey_eta_reconcile",
             "0007_assistant_context",
             "0008_run_log",
-            "0009_import_batch", "0010_delay_milestone_correction", "0011_quality_processing", "0012_intelligence_signal",
+            "0009_import_batch", "0010_delay_milestone_correction", "0011_quality_processing", "0012_intelligence_signal", "0013_transfer_released",
         }
 
 
