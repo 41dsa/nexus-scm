@@ -5181,6 +5181,28 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @enum {string} */
+            state?: "pending" | "confirmed" | "dismissed";
+            /** Format: uuid */
+            evidence_id?: string;
+            evidence_url?: string;
+            /** Format: uuid */
+            subject_id?: string;
+            matched_type?: string;
+            matched_name?: string;
+            /** Format: uuid */
+            confirmed_by?: string;
+            /** Format: date-time */
+            confirmed_at?: string;
+            /** Format: uuid */
+            dismissed_by?: string;
+            /** Format: date-time */
+            dismissed_at?: string;
+            dismiss_reason?: string;
+            /** Format: uuid */
+            verification_task_id?: string;
+            matches?: components["schemas"]["IntelligenceMatch"][];
+            supply_relations?: components["schemas"]["IntelligenceSupplyRelation"][];
         };
         IntelligenceRowPage: {
             /** @description 当前页数据 */
@@ -5209,6 +5231,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["IntelligenceSummary"];
+            files?: components["schemas"]["IntelligenceFileBrief"][];
         };
         PoliciesDraftInput: {
             /** @example 示例 */
@@ -11485,6 +11509,51 @@ export interface components {
             zone: string;
             calendar: string;
         };
+        IntelligenceSupplyRelation: {
+            /** Format: uuid */
+            source_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            /** Format: uuid */
+            material_id: string;
+            /** Format: uuid */
+            site_id: string;
+            site_code?: string;
+            /** Format: date-time */
+            valid_from?: string;
+            /** Format: date-time */
+            valid_to?: string;
+            active: boolean;
+            reason: string;
+        };
+        IntelligenceMatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            subject_type: "supplier" | "site";
+            name: string;
+            code?: string;
+            legal_no?: string;
+            /** Format: uuid */
+            org_id?: string;
+            reasons: string[];
+            supply_relations: components["schemas"]["IntelligenceSupplyRelation"][];
+        };
+        IntelligenceFileBrief: {
+            /** Format: uuid */
+            id: string;
+            classification: string;
+            digest: string;
+        };
+        IntelligenceSummary: {
+            total: number;
+            pending: number;
+            confirmed: number;
+            dismissed: number;
+            ambiguous: number;
+            note: string;
+        };
     };
     responses: {
         /** @description 参数格式错误 */
@@ -13394,8 +13463,8 @@ export interface operations {
                 from_at?: string;
                 /** @description to_at */
                 to_at?: string;
-                /** @description subject */
-                subject?: "plan" | "move" | "replen";
+                /** @description 按情报主体关键字过滤 */
+                subject?: string;
                 /** @description state */
                 state?: string;
             };

@@ -4239,7 +4239,15 @@
           "buy.supplier",
           "logi.site",
           "risk.risk",
-          "gov.request_record"
+          "gov.request_record",
+          "buy.source",
+          "plan.material",
+          "gov.file_ref",
+          "gov.job",
+          "risk.task",
+          "gov.audit",
+          "gov.person",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-RSK-017",
@@ -4353,7 +4361,15 @@
           "buy.supplier",
           "logi.site",
           "risk.risk",
-          "gov.request_record"
+          "gov.request_record",
+          "buy.source",
+          "plan.material",
+          "gov.file_ref",
+          "gov.job",
+          "risk.task",
+          "gov.audit",
+          "gov.person",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-RSK-019"
@@ -4464,7 +4480,15 @@
           "buy.supplier",
           "logi.site",
           "risk.risk",
-          "gov.request_record"
+          "gov.request_record",
+          "buy.source",
+          "plan.material",
+          "gov.file_ref",
+          "gov.job",
+          "risk.task",
+          "gov.audit",
+          "gov.person",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-RSK-020"
@@ -4591,13 +4615,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "plan",
-                "move",
-                "replen"
-              ]
+              "minLength": 1,
+              "maxLength": 2000
             },
-            "description": "subject"
+            "description": "按情报主体关键字过滤"
           },
           {
             "name": "state",
@@ -4679,7 +4700,15 @@
           "risk.signal",
           "buy.supplier",
           "logi.site",
-          "risk.risk"
+          "risk.risk",
+          "buy.source",
+          "plan.material",
+          "gov.file_ref",
+          "gov.job",
+          "risk.task",
+          "gov.audit",
+          "gov.person",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-RSK-017",
@@ -33490,6 +33519,76 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "dismissed"
+            ]
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "matched_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "matched_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "confirmed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dismissed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dismissed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dismiss_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "verification_task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "matches": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceMatch"
+            }
+          },
+          "supply_relations": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceSupplyRelation"
+            }
           }
         },
         "additionalProperties": false,
@@ -33557,6 +33656,16 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/IntelligenceSummary"
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceFileBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -51594,6 +51703,184 @@
           "kind",
           "zone",
           "calendar"
+        ]
+      },
+      "IntelligenceSupplyRelation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "source_id",
+          "supplier_id",
+          "supplier_name",
+          "material_id",
+          "site_id",
+          "active",
+          "reason"
+        ]
+      },
+      "IntelligenceMatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_type": {
+            "type": "string",
+            "enum": [
+              "supplier",
+              "site"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "legal_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string"
+            }
+          },
+          "supply_relations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceSupplyRelation"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "subject_type",
+          "name",
+          "reasons",
+          "supply_relations"
+        ]
+      },
+      "IntelligenceFileBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "classification",
+          "digest"
+        ]
+      },
+      "IntelligenceSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dismissed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ambiguous": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "total",
+          "pending",
+          "confirmed",
+          "dismissed",
+          "ambiguous",
+          "note"
         ]
       }
     },

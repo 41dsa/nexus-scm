@@ -19,6 +19,7 @@ from app.modules.gov.files import router as files_router
 from app.modules.gov.forecasts import router as forecasts_router
 from app.modules.gov.imports import router as imports_router
 from app.modules.gov.indicators import router as indicators_router
+from app.modules.gov.intelligence import router as intelligence_router
 from app.modules.gov.inventory import router as inventory_router
 from app.modules.gov.inventory_health import router as inventory_health_router
 from app.modules.gov.jobs import router as jobs_router
@@ -54,6 +55,7 @@ router.include_router(runs_router)
 router.include_router(risks_router)
 router.include_router(risk_trends_router)
 router.include_router(quality_router)
+router.include_router(intelligence_router)
 router.include_router(approval_routes_router)
 router.include_router(dashboard_router)
 router.include_router(nodes_router)

@@ -135,6 +135,9 @@ const DashboardPage = lazy(() =>
 const NodeDetailsPage = lazy(() =>
   import("./pages/NodeDetailsPage").then((module) => ({ default: module.NodeDetailsPage })),
 );
+const IntelligencePage = lazy(() =>
+  import("./pages/IntelligencePage").then((module) => ({ default: module.IntelligencePage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -206,6 +209,7 @@ const router = createBrowserRouter([
       { path: "p/62", element: <LazyRoute><ApprovalRoutesPage /></LazyRoute> },
       { path: "p/2", element: <LazyRoute><DashboardPage /></LazyRoute> },
       { path: "p/9", element: <LazyRoute><NodeDetailsPage /></LazyRoute> },
+      { path: "p/13", element: <LazyRoute><IntelligencePage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

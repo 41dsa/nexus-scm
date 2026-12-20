@@ -3934,6 +3934,92 @@ def seed_data(engine) -> None:
                     "released_at": released_at,
                 },
             )
+        # P13 外部情报演示：两个同名供应商（歧义需人工选择）、有效供货关系与待核实情报
+        p13_org = str(demo.ORG_HUADONG)
+        p13_suppliers = [
+            ("00000000-0000-0000-0000-0000000000c6", "P13-LEGAL-1"),
+            ("00000000-0000-0000-0000-0000000000c7", "P13-LEGAL-2"),
+        ]
+        for supplier_id, legal_no in p13_suppliers:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.supplier
+                      (tenant_id, id, org_id, legal_no, name, state, valid_from)
+                    VALUES (:t, :id, :org, :legal, '同名演示供应商', 'active', '2026-01-01T00:00:00+00:00')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, legal_no = EXCLUDED.legal_no,
+                        name = EXCLUDED.name, state = 'active'
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": supplier_id,
+                    "org": p13_org,
+                    "legal": legal_no,
+                },
+            )
+        for source_id, supplier_id in (
+            ("00000000-0000-0000-0000-0000000000c8", p13_suppliers[0][0]),
+            ("00000000-0000-0000-0000-0000000000c9", p13_suppliers[1][0]),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.source
+                      (tenant_id, id, supplier_id, material_id, site_id, ratio, valid_from)
+                    VALUES (:t, :id, :sup, :mat, :site, 1, '2026-01-01T00:00:00+00:00')
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": source_id,
+                    "sup": supplier_id,
+                    "mat": str(demo.MATERIAL_ID),
+                    "site": str(demo.SITE_SUZHOU),
+                },
+            )
+        p13_evidence_id = "00000000-0000-0000-0000-0000000000ae"
+        p13_url = f"/api/files/{p13_evidence_id}/download"
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.signal
+                  (tenant_id, id, origin, external, subject, observed_at, evidence,
+                   org_id, state, evidence_id, evidence_url, confidence, candidate_ids,
+                   matched_type, matched_name, risk_id, subject_id, confirmed_by,
+                   confirmed_at, dismissed_by, dismissed_at, dismiss_reason,
+                   verification_task_id)
+                VALUES (:t, '00000000-0000-0000-0000-0000000000ca', 'demo-intel',
+                        'demo-intel-ambig-1', '同名演示供应商', '2026-12-19T10:00:00+00:00',
+                        :evidence, :org, 'pending', :file, :url, 0.5,
+                        CAST(:candidates AS jsonb), NULL, NULL, NULL, NULL,
+                        NULL, NULL, NULL, NULL, NULL, NULL)
+                ON CONFLICT (tenant_id, origin, external) DO UPDATE
+                SET id = '00000000-0000-0000-0000-0000000000ca',
+                    subject = EXCLUDED.subject, observed_at = EXCLUDED.observed_at,
+                    evidence = EXCLUDED.evidence, org_id = EXCLUDED.org_id, state = 'pending',
+                    evidence_id = EXCLUDED.evidence_id, evidence_url = EXCLUDED.evidence_url,
+                    confidence = 0.5, candidate_ids = EXCLUDED.candidate_ids,
+                    matched_type = NULL, matched_name = NULL, risk_id = NULL,
+                    subject_id = NULL, confirmed_by = NULL, confirmed_at = NULL,
+                    dismissed_by = NULL, dismissed_at = NULL, dismiss_reason = NULL,
+                    verification_task_id = NULL
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "evidence": json.dumps(
+                    {"evidence_id": p13_evidence_id, "evidence_url": p13_url},
+                    ensure_ascii=False,
+                ),
+                "org": p13_org,
+                "file": p13_evidence_id,
+                "url": p13_url,
+                "candidates": json.dumps([item[0] for item in p13_suppliers]),
+            },
+        )
         conn.commit()
 
 
