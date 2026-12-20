@@ -2750,6 +2750,133 @@ def seed_data(engine) -> None:
                     "t2": p48_t2,
                 },
             )
+        # P53 ROI 分析演示：确认直接节省 386 / 投入 180 = 114.4%、回收期 2 个月、零投入与负现金流边界
+        p53_org = str(demo.ORG_HUADONG)
+        p53_period = "2026-09-01"
+        p53_projects = [
+            (
+                "00000000-0000-0000-0000-0000000000b1",
+                "ROI示例项目",
+                [
+                    ("ROI_INVESTMENT", "one_time", p53_period, "150", "CNY"),
+                    ("ROI_INVESTMENT", "recurring", p53_period, "30", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-10-01", "80", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-11-01", "110", "CNY"),
+                ],
+                [("direct", "400", "14", "确认直接节省：库存与运输优化"), ("estimate", "128", "0", "估算避免损失：独立台账不进入 ROI")],
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000b2",
+                "零投入试点",
+                [
+                    ("ROI_INVESTMENT", "one_time", p53_period, "0", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-10-01", "-5", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-11-01", "-10", "CNY"),
+                ],
+                [("direct", "20", "0", "零投入确认直接节省")],
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000b3",
+                "负现金流项目",
+                [
+                    ("ROI_INVESTMENT", "recurring", "2026-10-01", "100", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-11-01", "-20", "CNY"),
+                    ("ROI_CASHFLOW", "net_cashflow", "2026-12-01", "-30", "CNY"),
+                ],
+                [],
+            ),
+        ]
+        for project_id, project_name, metric_specs, benefits in p53_projects:
+            dimensions = json.dumps(
+                {
+                    "org_id": p53_org,
+                    "project": project_name,
+                    "project_id": project_id,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            for code, definition, period_text, numerator, unit in metric_specs:
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO gov.metric
+                          (tenant_id, id, snapshot_id, code, definition, period,
+                           dimensions, numerator, unit)
+                        VALUES (:t, :id, :snap, :code, :definition, CAST(:period AS date),
+                                :dimensions, CAST(:numerator AS numeric), :unit)
+                        ON CONFLICT (tenant_id, snapshot_id, code, definition, period, dimensions)
+                        DO UPDATE SET numerator = EXCLUDED.numerator, unit = EXCLUDED.unit
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(
+                            uuid5(
+                                NAMESPACE_URL,
+                                f"nexus-p53-metric:{project_id}:{code}:{definition}:{period_text}",
+                            )
+                        ),
+                        "snap": policy_snapshot_id,
+                        "code": code,
+                        "definition": definition,
+                        "period": period_text,
+                        "dimensions": dimensions,
+                        "numerator": numerator,
+                        "unit": unit,
+                    },
+                )
+            baseline_id = str(uuid5(NAMESPACE_URL, f"nexus-p53-baseline:{project_id}"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO fin.baseline
+                      (tenant_id, id, org_id, period, cohort, volume, rate, currency, snapshot_id)
+                    VALUES (:t, :id, :org, CAST(:period AS date), :cohort, 100, 90, 'CNY', :snap)
+                    ON CONFLICT (tenant_id, org_id, period, cohort, snapshot_id, currency)
+                    DO UPDATE SET volume = EXCLUDED.volume, rate = EXCLUDED.rate
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": baseline_id,
+                    "org": p53_org,
+                    "period": p53_period,
+                    "cohort": project_name,
+                    "snap": policy_snapshot_id,
+                },
+            )
+            for index, (kind, gross, cost, conclusion) in enumerate(benefits, start=1):
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO fin.benefit
+                          (tenant_id, id, baseline_id, author_id, kind, cost, residual,
+                           overlap, gross, hours, currency, conclusion)
+                        VALUES (:t, :id, :baseline, :author, :kind, :cost, 0, 0,
+                                :gross, 0, 'CNY', :conclusion)
+                        ON CONFLICT (tenant_id, id) DO UPDATE
+                        SET baseline_id = EXCLUDED.baseline_id, kind = EXCLUDED.kind,
+                            cost = EXCLUDED.cost, gross = EXCLUDED.gross,
+                            currency = EXCLUDED.currency, conclusion = EXCLUDED.conclusion
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": str(
+                            uuid5(
+                                NAMESPACE_URL,
+                                f"nexus-p53-benefit:{project_id}:{kind}:{index}",
+                            )
+                        ),
+                        "baseline": baseline_id,
+                        "author": str(demo.ACCOUNTS_BY_KEY["admin"].person_id),
+                        "kind": kind,
+                        "cost": cost,
+                        "gross": gross,
+                        "conclusion": conclusion,
+                    },
+                )
         conn.commit()
 
 

@@ -9042,6 +9042,33 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            project_id?: string;
+            project?: string;
+            project_name?: string;
+            /** Format: date */
+            period?: string;
+            periods?: string[];
+            one_time_cost?: string;
+            recurring_cost?: string;
+            realized_actual?: string;
+            estimated_avoided_loss?: string;
+            direct_benefit_count?: number;
+            estimated_benefit_count?: number;
+            roi_ratio?: string;
+            roi_applicable?: boolean;
+            roi_note?: string;
+            payback_applicable?: boolean;
+            payback_note?: string;
+            realization?: string;
+            scenario?: components["schemas"]["ReturnScenario"];
+            monthly_cashflows?: components["schemas"]["ReturnCashflow"][];
+            missing_rate?: boolean;
+            missing_rate_currencies?: string[];
+            /** Format: date */
+            fx_rate_day?: string;
+            net_income?: string;
+            roi_percent_text?: string;
         };
         ReturnsRowPage: {
             /** @description 当前页数据 */
@@ -9070,6 +9097,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["ReturnSummary"];
+            periods?: string[];
         };
         ConnectorsTestInput: {
             /**
@@ -10576,6 +10605,42 @@ export interface components {
             name: string;
             /** Format: uuid */
             identity_id: string;
+        };
+        ReturnCashflow: {
+            /** Format: date */
+            period: string;
+            net_cashflow: string;
+            cumulative: string;
+        };
+        ReturnScenario: {
+            realization: string;
+            one_time_cost: string;
+            recurring_cost: string;
+            investment: string;
+            realized: string;
+            roi?: string;
+            roi_applicable: boolean;
+            roi_note?: string;
+            payback_months?: string;
+            payback_applicable: boolean;
+            payback_note?: string;
+            note: string;
+        };
+        ReturnSummary: {
+            project_count: number;
+            total_investment: string;
+            total_realized: string;
+            total_estimated_avoided_loss: string;
+            total_complete: boolean;
+            roi_applicable: boolean;
+            roi?: string;
+            roi_note?: string;
+            currency: string;
+            negative_roi_count: number;
+            payback_applicable_count: number;
+            zero_investment_count: number;
+            missing_rate_count: number;
+            note: string;
         };
     };
     responses: {
@@ -19234,6 +19299,10 @@ export interface operations {
                 currency?: string;
                 /** @description realization */
                 realization?: string;
+                /** @description 情景试算一次性费用或持续成本（不修改真实台账） */
+                scenario_one_time?: string;
+                /** @description 情景试算一次性费用或持续成本（不修改真实台账） */
+                scenario_recurring?: string;
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */

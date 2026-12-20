@@ -105,6 +105,9 @@ const AssistantPage = lazy(() =>
 const RunsPage = lazy(() =>
   import("./pages/RunsPage").then((module) => ({ default: module.RunsPage })),
 );
+const ReturnsPage = lazy(() =>
+  import("./pages/ReturnsPage").then((module) => ({ default: module.ReturnsPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -166,6 +169,7 @@ const router = createBrowserRouter([
       { path: "p/35", element: <LazyRoute><JourneysPage /></LazyRoute> },
       { path: "p/43", element: <LazyRoute><AssistantPage /></LazyRoute> },
       { path: "p/48", element: <LazyRoute><RunsPage /></LazyRoute> },
+      { path: "p/53", element: <LazyRoute><ReturnsPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

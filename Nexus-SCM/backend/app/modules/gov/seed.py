@@ -184,6 +184,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="finance_manager",
         actions=(
+            "returns.read",
             "assistant.read",
             "assistant.ask",
             "assistant.brief",
@@ -220,6 +221,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="system_admin",
         actions=(
+            "returns.read",
             "runs.read",
             "runs.replay",
             "runs.export",

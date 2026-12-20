@@ -21273,6 +21273,26 @@
               ]
             },
             "description": "realization"
+          },
+          {
+            "name": "scenario_one_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+            },
+            "description": "情景试算一次性费用或持续成本（不修改真实台账）"
+          },
+          {
+            "name": "scenario_recurring",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+            },
+            "description": "情景试算一次性费用或持续成本（不修改真实台账）"
           }
         ],
         "security": [
@@ -21337,7 +21357,10 @@
           "gov.metric",
           "fin.baseline",
           "fin.benefit",
-          "fin.fx"
+          "fin.fx",
+          "gov.org",
+          "gov.audit",
+          "gov.snapshot"
         ],
         "x-requirements": [
           "SCM-FR-VAL-023",
@@ -43068,6 +43091,115 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "project_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "periods": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "one_time_cost": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "recurring_cost": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "realized_actual": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "estimated_avoided_loss": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "direct_benefit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimated_benefit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "roi_ratio": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "roi_applicable": {
+            "type": "boolean"
+          },
+          "roi_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "payback_applicable": {
+            "type": "boolean"
+          },
+          "payback_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "realization": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ReturnScenario"
+          },
+          "monthly_cashflows": {
+            "type": "array",
+            "maxItems": 240,
+            "items": {
+              "$ref": "#/components/schemas/ReturnCashflow"
+            }
+          },
+          "missing_rate": {
+            "type": "boolean"
+          },
+          "missing_rate_currencies": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "fx_rate_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "net_income": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "roi_percent_text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
           }
         },
         "additionalProperties": false,
@@ -43134,6 +43266,17 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReturnSummary"
+          },
+          "periods": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
           }
         },
         "additionalProperties": false,
@@ -47787,6 +47930,171 @@
           "id",
           "name",
           "identity_id"
+        ]
+      },
+      "ReturnCashflow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "net_cashflow": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "cumulative": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          }
+        },
+        "required": [
+          "period",
+          "net_cashflow",
+          "cumulative"
+        ]
+      },
+      "ReturnScenario": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "realization": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "one_time_cost": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "recurring_cost": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "investment": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "realized": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "roi": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "roi_applicable": {
+            "type": "boolean"
+          },
+          "roi_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "payback_months": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "payback_applicable": {
+            "type": "boolean"
+          },
+          "payback_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "realization",
+          "one_time_cost",
+          "recurring_cost",
+          "investment",
+          "realized",
+          "roi_applicable",
+          "payback_applicable",
+          "note"
+        ]
+      },
+      "ReturnSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_investment": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_realized": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_estimated_avoided_loss": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "total_complete": {
+            "type": "boolean"
+          },
+          "roi_applicable": {
+            "type": "boolean"
+          },
+          "roi": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "roi_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "negative_roi_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "payback_applicable_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "zero_investment_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_rate_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "project_count",
+          "total_investment",
+          "total_realized",
+          "total_estimated_avoided_loss",
+          "total_complete",
+          "roi_applicable",
+          "currency",
+          "negative_roi_count",
+          "payback_applicable_count",
+          "zero_investment_count",
+          "missing_rate_count",
+          "note"
         ]
       }
     },
