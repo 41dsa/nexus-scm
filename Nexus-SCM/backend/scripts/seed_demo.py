@@ -11,7 +11,7 @@ import os
 import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, uuid4, uuid5
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -2877,6 +2877,221 @@ def seed_data(engine) -> None:
                         "conclusion": conclusion,
                     },
                 )
+        # P55 数据接入演示：库存调整单 CSV 文件、待预检可提交文件与已拒绝演示批次（可重复重置）
+        from app.core.canonical import digest as canonical_digest
+        from app.core.storage import LocalObjectStore, compute_checksum
+
+        # 合法 CSV 每次生成新的文件编号，避免 raw_event 只追加约束下与历史已提交批次冲突
+        p55_valid_file_id = str(uuid4())
+        p55_reject_file_id = "00000000-0000-0000-0000-0000000000d6"
+        p55_batch_id = "00000000-0000-0000-0000-0000000000d7"
+        p55_connector = str(demo.DEMO_CONNECTOR_ID)
+        p55_org = str(demo.ORG_HUADONG)
+        p55_actor = str(demo.ACCOUNTS_BY_KEY["admin"].person_id)
+        conn.execute(
+            text(
+                """
+                DELETE FROM logi.stock
+                WHERE tenant_id = :t AND bin_code = 'P55-A' AND lot = 'P55-L1'
+                """
+            ),
+            {"t": str(demo.TENANT_ID)},
+        )
+        conn.execute(
+            text(
+                """
+                UPDATE logi.stock
+                SET good = 900, blocked = 50, reserved = 100, rev = 1
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": str(demo.DEMO_STOCK_SUZHOU_ID)},
+        )
+        p55_header = "物料编码,仓库编码,库位,批号,单位,良品,冻结,占用,修订号,备注\n"
+        p55_valid_text = (
+            p55_header
+            + "MCU-3201,WH-SUZHOU,01,B120,BOX,950,50,100,1,P55演示更新\n"
+            + f"MCU-3201,WH-SUZHOU,P55-A,P55-L1,BOX,120,0,0,,P55演示新增-{uuid4().hex[:8]}\n"
+        )
+        p55_reject_text = (
+            p55_header
+            + "MCU-3201,WH-SUZHOU,R1,L1,BOX,10,0,0,,重复A\n"
+            + "MCU-3201,WH-SUZHOU,R1,L1,BOX,20,0,0,,重复B\n"
+            + "MCU-3201,WH-SUZHOU,R2,L2,KG,10,0,0,,未知单位\n"
+        )
+        p55_valid_bytes = p55_valid_text.encode("utf-8-sig")
+        p55_reject_bytes = p55_reject_text.encode("utf-8-sig")
+        p55_valid_digest = compute_checksum(p55_valid_bytes)
+        p55_reject_digest = compute_checksum(p55_reject_bytes)
+        p55_store = LocalObjectStore()
+        p55_store.put_bytes(p55_valid_file_id, p55_valid_bytes)
+        p55_store.put_bytes(p55_reject_file_id, p55_reject_bytes)
+        for file_id, content_digest, classification in (
+            (p55_valid_file_id, p55_valid_digest, "stock_adjust_import_ready"),
+            (p55_reject_file_id, p55_reject_digest, "stock_adjust_import_reject"),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.file_ref
+                      (tenant_id, id, org_id, object_key, digest, classification, retain_until, legal_hold)
+                    VALUES (:t, :id, :org, :key, :digest, :classification, '2027-12-31', false)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, object_key = EXCLUDED.object_key,
+                        digest = EXCLUDED.digest, classification = EXCLUDED.classification,
+                        retain_until = EXCLUDED.retain_until
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": file_id,
+                    "org": p55_org,
+                    "key": f"{demo.TENANT_ID}/{p55_org}/p55-{file_id[-8:]}.csv",
+                    "digest": content_digest,
+                    "classification": classification,
+                },
+            )
+        p55_mappings = [
+            {"source_column": "物料编码", "target_field": "material_code", "required": True},
+            {"source_column": "仓库编码", "target_field": "site_code", "required": True},
+            {"source_column": "库位", "target_field": "bin_code", "required": True},
+            {"source_column": "批号", "target_field": "lot", "required": True},
+            {"source_column": "单位", "target_field": "unit", "required": True},
+            {"source_column": "良品", "target_field": "good", "required": True},
+            {"source_column": "冻结", "target_field": "blocked", "required": False},
+            {"source_column": "占用", "target_field": "reserved", "required": False},
+            {"source_column": "修订号", "target_field": "target_rev", "required": False},
+        ]
+        p55_reject_rows = [
+            {
+                "row_no": 1,
+                "business_key": "WH-SUZHOU|MCU-3201|R1|L1",
+                "category": "rejected",
+                "target_action": "blocked",
+                "material_code": "MCU-3201",
+                "site_code": "WH-SUZHOU",
+                "bin_code": "R1",
+                "lot": "L1",
+                "unit": "BOX",
+                "good": "10",
+                "blocked": "0",
+                "reserved": "0",
+                "errors": ["文件内重复业务键"],
+                "reason": "文件内重复业务键",
+            },
+            {
+                "row_no": 2,
+                "business_key": "WH-SUZHOU|MCU-3201|R1|L1",
+                "category": "rejected",
+                "target_action": "blocked",
+                "material_code": "MCU-3201",
+                "site_code": "WH-SUZHOU",
+                "bin_code": "R1",
+                "lot": "L1",
+                "unit": "BOX",
+                "good": "20",
+                "blocked": "0",
+                "reserved": "0",
+                "errors": ["文件内重复业务键"],
+                "reason": "文件内重复业务键",
+            },
+            {
+                "row_no": 3,
+                "business_key": "WH-SUZHOU|MCU-3201|R2|L2",
+                "category": "rejected",
+                "target_action": "blocked",
+                "material_code": "MCU-3201",
+                "site_code": "WH-SUZHOU",
+                "bin_code": "R2",
+                "lot": "L2",
+                "unit": "KG",
+                "good": "10",
+                "blocked": "0",
+                "reserved": "0",
+                "errors": ["未知单位：KG（物料 MCU-3201 基本单位为 BOX）"],
+                "reason": "未知单位：KG（物料 MCU-3201 基本单位为 BOX）",
+            },
+        ]
+        p55_counts = {"added": 0, "updated": 0, "conflict": 0, "rejected": 3}
+        p55_diff = {
+            "counts": p55_counts,
+            "rows": p55_reject_rows,
+            "unmapped_source_columns": ["备注"],
+            "reconciled": False,
+        }
+        p55_preview_digest = canonical_digest(
+            "import-preview/v1",
+            uuid5(NAMESPACE_URL, "nexus-p55-batch:reject"),
+            "stock_adjust",
+            p55_reject_digest,
+            policy_snapshot_id,
+            p55_mappings,
+            ["备注"],
+            p55_counts,
+            p55_reject_rows,
+        )
+        p55_previewed_at = datetime(2026, 12, 20, 11, 55, tzinfo=UTC)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.batch
+                  (tenant_id, id, connector_id, checksum, from_seq, to_seq, expected,
+                   actual, state, template, file_id, snapshot_id, preview_digest,
+                   import_state, mappings, diff, row_count, previewed_at, previewed_by)
+                VALUES (:t, :id, :connector, :checksum, 0, 3, 3, 0, 'blocked',
+                        'stock_adjust', :file_id, :snapshot, :digest,
+                        'rejected', CAST(:mappings AS jsonb), CAST(:diff AS jsonb),
+                        3, :previewed_at, :previewed_by)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET connector_id = EXCLUDED.connector_id, checksum = EXCLUDED.checksum,
+                    from_seq = 0, to_seq = 3, expected = 3, actual = 0, state = 'blocked',
+                    template = 'stock_adjust', file_id = EXCLUDED.file_id,
+                    snapshot_id = EXCLUDED.snapshot_id, preview_digest = EXCLUDED.preview_digest,
+                    import_state = 'rejected', mappings = EXCLUDED.mappings, diff = EXCLUDED.diff,
+                    row_count = 3, previewed_at = EXCLUDED.previewed_at,
+                    previewed_by = EXCLUDED.previewed_by,
+                    committed_at = NULL, committed_by = NULL
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p55_batch_id,
+                "connector": p55_connector,
+                "checksum": p55_reject_digest,
+                "file_id": p55_reject_file_id,
+                "snapshot": policy_snapshot_id,
+                "digest": p55_preview_digest,
+                "mappings": json.dumps(p55_mappings, ensure_ascii=False),
+                "diff": json.dumps(p55_diff, ensure_ascii=False),
+                "previewed_at": p55_previewed_at,
+                "previewed_by": p55_actor,
+            },
+        )
+        for row in p55_reject_rows:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.problem
+                      (tenant_id, id, batch_id, business_key, original_ref, owner_id, result)
+                    VALUES (:t, :id, :batch, :key, :ref, :owner, :result)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET batch_id = EXCLUDED.batch_id, business_key = EXCLUDED.business_key,
+                        original_ref = EXCLUDED.original_ref, owner_id = EXCLUDED.owner_id,
+                        result = EXCLUDED.result
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(
+                        uuid5(NAMESPACE_URL, f"nexus-p55-problem:{row['row_no']}")
+                    ),
+                    "batch": p55_batch_id,
+                    "key": row["business_key"],
+                    "ref": f"row:{row['row_no']}",
+                    "owner": p55_actor,
+                    "result": row["reason"],
+                },
+            )
         conn.commit()
 
 

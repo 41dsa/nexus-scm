@@ -9249,6 +9249,32 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            template?: string;
+            /** Format: uuid */
+            file_id?: string;
+            /** Format: uuid */
+            connector_id?: string;
+            connector_source_key?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            row_count?: number;
+            preview_digest?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            previewed_at?: string;
+            /** Format: uuid */
+            previewed_by?: string;
+            /** Format: date-time */
+            committed_at?: string;
+            /** Format: uuid */
+            committed_by?: string;
+            reconciled?: boolean;
+            counts?: components["schemas"]["ImportCounts"];
+            mappings?: components["schemas"]["ImportMapping"][];
+            unmapped_source_columns?: string[];
+            rows?: components["schemas"]["ImportRow"][];
+            problems?: components["schemas"]["ImportProblem"][];
         };
         ImportsRowPage: {
             /** @description 当前页数据 */
@@ -9277,6 +9303,9 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["ImportSummary"];
+            connectors?: components["schemas"]["ImportConnectorBrief"][];
+            files?: components["schemas"]["ImportFileBrief"][];
         };
         MasterDataProposeInput: {
             /** Format: uuid */
@@ -10641,6 +10670,73 @@ export interface components {
             zero_investment_count: number;
             missing_rate_count: number;
             note: string;
+        };
+        ImportMapping: {
+            source_column: string;
+            target_field: string;
+            required: boolean;
+        };
+        ImportCounts: {
+            added: number;
+            updated: number;
+            conflict: number;
+            rejected: number;
+        };
+        ImportRow: {
+            row_no: number;
+            business_key: string;
+            /** @enum {string} */
+            category: "added" | "updated" | "conflict" | "rejected";
+            target_action?: string;
+            material_code?: string;
+            site_code?: string;
+            bin_code?: string;
+            lot?: string;
+            unit?: string;
+            good?: string;
+            blocked?: string;
+            reserved?: string;
+            expected_rev?: number;
+            target_rev?: number;
+            errors: string[];
+            reason?: string;
+            before?: Record<string, never>;
+            after?: Record<string, never>;
+        };
+        ImportProblem: {
+            /** Format: uuid */
+            id: string;
+            business_key: string;
+            original_ref: string;
+            /** Format: uuid */
+            owner_id: string;
+            result?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        ImportSummary: {
+            batch_count: number;
+            validated_count: number;
+            committed_count: number;
+            rejected_count: number;
+            total_rows: number;
+            conflict_rows: number;
+            rejected_rows: number;
+        };
+        ImportConnectorBrief: {
+            /** Format: uuid */
+            id: string;
+            source_key: string;
+            scope_key: string;
+        };
+        ImportFileBrief: {
+            /** Format: uuid */
+            id: string;
+            object_key: string;
+            digest: string;
+            classification: string;
+            /** Format: date-time */
+            created_at?: string;
         };
     };
     responses: {

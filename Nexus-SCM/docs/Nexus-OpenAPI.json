@@ -22048,7 +22048,15 @@
           "gov.problem",
           "gov.raw_event",
           "gov.file_ref",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.connector",
+          "gov.org",
+          "gov.person",
+          "gov.snapshot",
+          "gov.audit",
+          "logi.stock",
+          "logi.site",
+          "plan.material"
         ],
         "x-requirements": [
           "SCM-FR-DAT-006",
@@ -22161,7 +22169,15 @@
           "gov.problem",
           "gov.raw_event",
           "gov.file_ref",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.connector",
+          "gov.org",
+          "gov.person",
+          "gov.snapshot",
+          "gov.audit",
+          "logi.stock",
+          "logi.site",
+          "plan.material"
         ],
         "x-requirements": [
           "SCM-FR-DAT-009",
@@ -22375,7 +22391,15 @@
           "gov.batch",
           "gov.problem",
           "gov.raw_event",
-          "gov.file_ref"
+          "gov.file_ref",
+          "gov.connector",
+          "gov.org",
+          "gov.person",
+          "gov.snapshot",
+          "gov.audit",
+          "logi.stock",
+          "logi.site",
+          "plan.material"
         ],
         "x-requirements": [
           "SCM-FR-DAT-006",
@@ -43654,6 +43678,93 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "template": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "file_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connector_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connector_source_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "preview_digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previewed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "committed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reconciled": {
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "mappings": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ImportMapping"
+            }
+          },
+          "unmapped_source_columns": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            }
           }
         },
         "additionalProperties": false,
@@ -43722,6 +43833,23 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportSummary"
+          },
+          "connectors": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/ImportConnectorBrief"
+            }
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/ImportFileBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -48095,6 +48223,303 @@
           "zero_investment_count",
           "missing_rate_count",
           "note"
+        ]
+      },
+      "ImportMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_column": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source_column",
+          "target_field",
+          "required"
+        ]
+      },
+      "ImportCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conflict": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "added",
+          "updated",
+          "conflict",
+          "rejected"
+        ]
+      },
+      "ImportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "row_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "business_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "added",
+              "updated",
+              "conflict",
+              "rejected"
+            ]
+          },
+          "target_action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "bin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "lot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "good": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "blocked": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reserved": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "expected_rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "target_rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "errors": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "before": {
+            "type": "object"
+          },
+          "after": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "row_no",
+          "business_key",
+          "category",
+          "errors"
+        ]
+      },
+      "ImportProblem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "business_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "original_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "business_key",
+          "original_ref",
+          "owner_id"
+        ]
+      },
+      "ImportSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "validated_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "committed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "conflict_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected_rows": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "batch_count",
+          "validated_count",
+          "committed_count",
+          "rejected_count",
+          "total_rows",
+          "conflict_rows",
+          "rejected_rows"
+        ]
+      },
+      "ImportConnectorBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "scope_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "source_key",
+          "scope_key"
+        ]
+      },
+      "ImportFileBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "object_key",
+          "digest",
+          "classification"
         ]
       }
     },
