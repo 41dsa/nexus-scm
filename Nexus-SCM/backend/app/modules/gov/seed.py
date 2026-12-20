@@ -355,7 +355,10 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "events.transfers",
             "events.receipts",
             "events.inspection",
-        ),
+                    "purchase-lines.read",
+            "purchase-lines.expedite",
+            "purchase-lines.reply",
+),
         fields=("*",),
     ),
 )

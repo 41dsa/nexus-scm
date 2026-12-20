@@ -6054,6 +6054,23 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            org_id?: string;
+            /** Format: uuid */
+            supplier_id?: string;
+            supplier_name?: string;
+            /** Format: uuid */
+            material_id?: string;
+            material_code?: string;
+            received_qty?: string;
+            cancelled_qty?: string;
+            /** Format: date-time */
+            latest_promised_at?: string;
+            latest_promise_qty?: string;
+            latest_rev?: number;
+            pending_verification?: boolean;
+            /** Format: uuid */
+            expedite_task_id?: string;
         };
         PurchaseLinesRowPage: {
             /** @description 当前页数据 */
@@ -6082,6 +6099,12 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["PurchaseLinesSummary"];
+            lotplans?: components["schemas"]["PurchaseLotplanBrief"][];
+            replies?: components["schemas"]["PurchaseReplyBrief"][];
+            tasks?: components["schemas"]["PurchaseTaskBrief"][];
+            notices?: components["schemas"]["PurchaseNoticeBrief"][];
+            files?: components["schemas"]["PurchaseFileBrief"][];
         };
         CommitmentsReviseInput: {
             /** Format: uuid */
@@ -11553,6 +11576,91 @@ export interface components {
             dismissed: number;
             ambiguous: number;
             note: string;
+        };
+        PurchaseLotplanBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            po_id: string;
+            doc_no: string;
+            po_seq?: number;
+            seq: number;
+            qty: string;
+            /** Format: date-time */
+            from_at: string;
+            /** Format: date-time */
+            end_at: string;
+            latest_rev?: number;
+            latest_qty?: string;
+            /** Format: date-time */
+            latest_due_at?: string;
+            latest_verified?: boolean;
+            /** Format: uuid */
+            latest_evidence_id?: string;
+            revision_count: number;
+        };
+        PurchaseReplyBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            po_id: string;
+            doc_no?: string;
+            /** Format: uuid */
+            lotplan_id: string;
+            rev: number;
+            qty: string;
+            /** Format: date-time */
+            due_at: string;
+            /** Format: uuid */
+            evidence_id?: string;
+            /** Format: date-time */
+            received_at: string;
+            verified: boolean;
+            state: string;
+        };
+        PurchaseTaskBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            po_id?: string;
+            doc_no?: string;
+            /** Format: uuid */
+            owner_id: string;
+            /** Format: date-time */
+            due_at: string;
+            state: string;
+            reason: string;
+            /** @enum {string} */
+            kind: "expedite" | "reply_verify";
+        };
+        PurchaseNoticeBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            task_id?: string;
+            /** Format: uuid */
+            recipient_id: string;
+            channel: string;
+            stage: string;
+            dedup: string;
+            receipt?: string;
+            /** Format: date-time */
+            read_at?: string;
+        };
+        PurchaseLinesSummary: {
+            total_lines: number;
+            open_lines: number;
+            cancelled_lines: number;
+            total_open_qty: string;
+            pending_verification: number;
+            open_expedite_tasks: number;
+            note: string;
+        };
+        PurchaseFileBrief: {
+            /** Format: uuid */
+            id: string;
+            classification: string;
+            digest: string;
         };
     };
     responses: {

@@ -4020,6 +4020,78 @@ def seed_data(engine) -> None:
                 "candidates": json.dumps([item[0] for item in p13_suppliers]),
             },
         )
+        # P22 采购订单演示：采购承诺历史与已撤销采购行
+        p22_evidence = "00000000-0000-0000-0000-0000000000ae"
+        for promise_id, lp_id, rev, qty, due, received in (
+            (
+                "00000000-0000-0000-0000-0000000000c5",
+                "00000000-0000-0000-0000-0000000000c1",
+                1,
+                30,
+                datetime(2026, 12, 19, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 18, 10, 0, tzinfo=UTC),
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000d5",
+                "00000000-0000-0000-0000-0000000000c2",
+                1,
+                12,
+                datetime(2026, 12, 22, 0, 0, tzinfo=UTC),
+                datetime(2026, 12, 19, 10, 0, tzinfo=UTC),
+            ),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.promise
+                      (tenant_id, id, lotplan_id, rev, qty, due_at, evidence, received_at, verified)
+                    VALUES (:t, :id, :lp, :rev, :qty, :due, :evidence, :received, true)
+                    ON CONFLICT (tenant_id, lotplan_id, rev) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": promise_id,
+                    "lp": lp_id,
+                    "rev": rev,
+                    "qty": qty,
+                    "due": due,
+                    "evidence": p22_evidence,
+                    "received": received,
+                },
+            )
+        p22_cancel_po = "00000000-0000-0000-0000-0000000000db"
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.po
+                  (tenant_id, id, source_id, org_id, doc_no, seq, uom, due_at, qty, cancelled)
+                VALUES (:t, :id, :src, :org, 'PO-P22-CANCELLED-01', 1, 'EA',
+                        '2026-12-19T00:00:00+00:00', 10, 10)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET source_id = EXCLUDED.source_id, org_id = EXCLUDED.org_id,
+                    doc_no = EXCLUDED.doc_no, seq = EXCLUDED.seq, uom = EXCLUDED.uom,
+                    due_at = EXCLUDED.due_at, qty = EXCLUDED.qty, cancelled = EXCLUDED.cancelled
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p22_cancel_po,
+                "src": str(demo.DEMO_SOURCE_TIER2_ID),
+                "org": str(demo.ORG_HUADONG),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO buy.lotplan (tenant_id, id, po_id, seq, from_at, end_at, qty)
+                VALUES (:t, '00000000-0000-0000-0000-0000000000dc', :po, 1,
+                        '2026-12-18T00:00:00+00:00', '2026-12-19T00:00:00+00:00', 10)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "po": p22_cancel_po},
+        )
         conn.commit()
 
 
