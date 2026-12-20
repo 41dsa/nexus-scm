@@ -101,9 +101,7 @@ def _agent_org(cfg: dict[str, Any]) -> str | None:
 def _ratio_text(numerator: int, denominator: int) -> str:
     if denominator <= 0:
         return "0"
-    value = (Decimal(numerator) / Decimal(denominator)).quantize(
-        Decimal("0.000001"), rounding=ROUND_HALF_UP
-    )
+    value = (Decimal(numerator) / Decimal(denominator)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
     if value == 0:
         return "0"
     text = format(value.normalize(), "f")
@@ -190,9 +188,7 @@ def _audit(
     )
 
 
-def _select_agent(
-    context: RequestContext, agent_id: UUID, *, lock: bool = False
-) -> dict[str, Any]:
+def _select_agent(context: RequestContext, agent_id: UUID, *, lock: bool = False) -> dict[str, Any]:
     suffix = " FOR UPDATE" if lock else ""
     row = (
         context.session.execute(
@@ -328,9 +324,7 @@ def _manual_provider() -> MockModelProvider:
         if request.tools:
             tool_name = str(request.tools[0]["name"])
             return ModelResponse(
-                tool_calls=(
-                    ModelToolInvocation(call_id=f"call-{tool_name}", name=tool_name, arguments={}),
-                ),
+                tool_calls=(ModelToolInvocation(call_id=f"call-{tool_name}", name=tool_name, arguments={}),),
                 usage=usage,
             )
         return ModelResponse(content="当前没有可用授权工具，请直接查看原始单据与规则告警。", usage=usage)
@@ -377,13 +371,18 @@ def _execute_agent_run(
         registry=_registry(),
         breaker=ModelCircuitBreaker(failure_threshold=2, cooldown_seconds=60),
     )
+    try:
+        timeout_seconds = float(cfg.get("timeout_seconds") or 10)
+    except (TypeError, ValueError):
+        timeout_seconds = 10.0
+    max_outputs = int(cfg.get("max_outputs") or 10)
     limits = RunLimits(
         max_steps=4,
         max_tool_calls=2,
         max_tokens=2000,
         max_cost=budget,
         currency=currency,
-        timeout_seconds=10.0,
+        timeout_seconds=timeout_seconds,
         max_sources=0,
         retrieval_enabled=False,
     )
@@ -404,7 +403,17 @@ def _execute_agent_run(
         question=f"[{duty}] 请基于授权工具汇总当前运营情况，仅输出授权范围内只读结果。",
         allowed_tools=allowed_tools,
         limits=limits,
-        config={"agent_rev": int(agent["rev"]), "duty": duty},
+        config={
+            "agent_rev": int(agent["rev"]),
+            "duty": duty,
+            "published_config_hash": cfg.get("published_config_hash"),
+            "allowed_tools": allowed_tools,
+            "zone": cfg.get("zone"),
+            "schedule": cfg.get("schedule"),
+            "budget": str(agent["budget"]),
+            "currency": currency,
+            "max_outputs": max_outputs,
+        },
         fallback=lambda ctx: "规则降级：模型暂不可用，请查看原始单据、规则告警与手工处置入口。",
     )
 
@@ -459,9 +468,7 @@ def run_agent(
                 ),
             )
             raise DomainError(422, "RULE_FAILED", "智能体运行失败，请查看任务记录") from exc
-        job_state = "succeeded" if result.outcome == "ok" else (
-            "partial" if result.degraded else "failed"
-        )
+        job_state = "succeeded" if result.outcome == "ok" else ("partial" if result.degraded else "failed")
         finish_job(
             context.session,
             tenant_id=context.tenant_id,
@@ -474,7 +481,10 @@ def run_agent(
                     {
                         "error": {
                             "code": "AGENT_RUN_NOT_OK",
-                            "message": f"运行结果状态：{result.outcome}",
+                            "message": (
+                                f"运行结果状态：{result.outcome}"
+                                + (f"；{result.stop_reason}" if getattr(result, "stop_reason", None) else "")
+                            ),
                             "trace": context.trace,
                             "retryable": False,
                         }
@@ -661,17 +671,21 @@ def list_agents(
     agent_ids = [str(row["id"]) for row in page]
     runs_by_agent: dict[str, list[dict[str, Any]]] = {}
     if agent_ids:
-        run_rows = context.session.execute(
-            text(
-                """
+        run_rows = (
+            context.session.execute(
+                text(
+                    """
                 SELECT id, agent_id, model, cost, currency, tokens, outcome, created_at
                 FROM ai.run
                 WHERE tenant_id = :tenant AND agent_id = ANY(CAST(:ids AS uuid[]))
                 ORDER BY created_at DESC, id DESC
                 """
-            ),
-            {"tenant": str(context.tenant_id), "ids": agent_ids},
-        ).mappings().all()
+                ),
+                {"tenant": str(context.tenant_id), "ids": agent_ids},
+            )
+            .mappings()
+            .all()
+        )
         for run in run_rows:
             runs_by_agent.setdefault(str(run["agent_id"]), []).append(dict(run))
 
@@ -696,9 +710,7 @@ def list_agents(
             "responsibility": str(cfg.get("duty") or cfg.get("responsibility") or ""),
             "org_id": _agent_org(cfg) or str(context.org_id),
             "identity_id": str(row["identity_id"]),
-            "allowed_tools": [
-                str(tool) for tool in (cfg.get("allowed_tools") or ["inventory_overview"])
-            ],
+            "allowed_tools": [str(tool) for tool in (cfg.get("allowed_tools") or ["inventory_overview"])],
             "run_count": total_runs,
             "success_count": len(success_runs),
             "failed_count": failed_runs,
@@ -725,11 +737,7 @@ def list_agents(
                 "outcome": run["outcome"],
                 "tokens": int(run["tokens"]),
                 "created_at": run["created_at"].isoformat(),
-                **(
-                    {"cost": _num_text(run["cost"]), "currency": run["currency"]}
-                    if cost_allowed
-                    else {}
-                ),
+                **({"cost": _num_text(run["cost"]), "currency": run["currency"]} if cost_allowed else {}),
             }
             for run in runs[:10]
         ]

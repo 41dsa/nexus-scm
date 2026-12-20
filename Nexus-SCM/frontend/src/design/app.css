@@ -984,6 +984,15 @@ body {
   align-items: center;
 }
 
+.policy-form-grid > * {
+  min-width: 0;
+}
+
+.policy-form-grid .ant-select {
+  width: 100%;
+  min-width: 0;
+}
+
 .policy-form-grid label {
   font-weight: 600;
   color: #1b2a41;
@@ -1014,7 +1023,7 @@ body {
 
 @media (max-width: 600px) {
   .policy-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

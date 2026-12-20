@@ -17417,7 +17417,9 @@
           "ai.agent",
           "gov.role_grant",
           "ai.evaluation",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.audit",
+          "gov.person"
         ],
         "x-requirements": [
           "SCM-FR-AI-012",
@@ -17539,7 +17541,9 @@
           "ai.agent",
           "gov.role_grant",
           "ai.evaluation",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.audit",
+          "gov.person"
         ],
         "x-requirements": [
           "SCM-FR-AI-015"
@@ -17648,7 +17652,9 @@
           "ai.agent",
           "gov.role_grant",
           "ai.evaluation",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.audit",
+          "gov.person"
         ],
         "x-requirements": [
           "SCM-FR-AI-016"
@@ -17848,7 +17854,10 @@
         "x-tables": [
           "ai.agent",
           "gov.role_grant",
-          "ai.evaluation"
+          "ai.evaluation",
+          "gov.person",
+          "gov.snapshot",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-AI-012",
@@ -40939,6 +40948,18 @@
           "identity_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "max_outputs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600,
+            "default": 30
           }
         },
         "additionalProperties": false,
@@ -41087,6 +41108,76 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "superseded",
+              "rolled_back"
+            ]
+          },
+          "agent_state": {
+            "type": "string"
+          },
+          "identity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "max_outputs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next_trigger_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evaluation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_rev": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "draft_rev": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rollback_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AgentConfigVersion"
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
           }
         },
         "additionalProperties": false,
@@ -41157,6 +41248,20 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "evaluations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AgentEvaluationBrief"
+            }
+          },
+          "identities": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AgentIdentityBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -49629,6 +49734,166 @@
           "affected_lines",
           "purchase_lines",
           "note"
+        ]
+      },
+      "AgentConfigVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rev": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "schedule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "budget": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "identity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_outputs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "superseded",
+              "rolled_back"
+            ]
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "evaluation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "rev",
+          "tools",
+          "zone",
+          "schedule",
+          "budget",
+          "currency",
+          "identity_id",
+          "max_outputs",
+          "timeout_seconds",
+          "state",
+          "digest"
+        ]
+      },
+      "AgentEvaluationBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "test_set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "model",
+          "test_set",
+          "snapshot_id",
+          "passed",
+          "created_at"
+        ]
+      },
+      "AgentIdentityBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "allowed_tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "id",
+          "identity_key",
+          "role_code",
+          "allowed_tools"
         ]
       }
     },

@@ -8163,6 +8163,10 @@ export interface components {
             currency: string;
             /** Format: uuid */
             identity_id: string;
+            /** @default 10 */
+            max_outputs: number;
+            /** @default 30 */
+            timeout_seconds: number;
         };
         AgentConfigPublishInput: {
             /**
@@ -8220,6 +8224,27 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** @enum {string} */
+            state?: "draft" | "published" | "superseded" | "rolled_back";
+            agent_state?: string;
+            /** Format: uuid */
+            identity_id?: string;
+            identity_key?: string;
+            max_outputs?: number;
+            timeout_seconds?: number;
+            /** Format: date-time */
+            next_trigger_at?: string;
+            /** Format: uuid */
+            evaluation_id?: string;
+            published_rev?: number;
+            draft_rev?: number;
+            rollback_reason?: string;
+            /** Format: date-time */
+            saved_at?: string;
+            /** Format: date-time */
+            published_at?: string;
+            history?: components["schemas"]["AgentConfigVersion"][];
+            name?: string;
         };
         AgentConfigRowPage: {
             /** @description 当前页数据 */
@@ -8248,6 +8273,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            evaluations?: components["schemas"]["AgentEvaluationBrief"][];
+            identities?: components["schemas"]["AgentIdentityBrief"][];
         };
         WorkflowsSaveInput: {
             /**
@@ -10992,6 +11019,47 @@ export interface components {
             affected_lines: components["schemas"]["DelayAffectedLine"][];
             purchase_lines: components["schemas"]["DelayPurchaseLine"][];
             note: string;
+        };
+        AgentConfigVersion: {
+            rev: number;
+            tools: string[];
+            zone: string;
+            schedule: string;
+            budget: string;
+            currency: string;
+            /** Format: uuid */
+            identity_id: string;
+            max_outputs: number;
+            timeout_seconds: number;
+            /** @enum {string} */
+            state: "draft" | "published" | "superseded" | "rolled_back";
+            digest: string;
+            /** Format: uuid */
+            evaluation_id?: string;
+            /** Format: date-time */
+            saved_at?: string;
+            /** Format: date-time */
+            published_at?: string;
+            /** Format: uuid */
+            published_by?: string;
+        };
+        AgentEvaluationBrief: {
+            /** Format: uuid */
+            id: string;
+            model: string;
+            test_set: string;
+            /** Format: uuid */
+            snapshot_id: string;
+            passed: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AgentIdentityBrief: {
+            /** Format: uuid */
+            id: string;
+            identity_key: string;
+            role_code: string;
+            allowed_tools: string[];
         };
     };
     responses: {

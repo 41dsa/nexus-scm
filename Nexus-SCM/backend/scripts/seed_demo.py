@@ -3184,6 +3184,42 @@ def seed_data(engine) -> None:
                 "digest": p05_digest,
             },
         )
+        # P45 智能体配置演示：封存快照上的通过/未通过评测记录（模拟）
+        for eval_id, test_set, passed, scores in (
+            (
+                "00000000-0000-0000-0000-0000000000ab",
+                "agent-config-v1",
+                True,
+                {"recall": 0.95, "unauthorized_outputs": 0, "evidence_coverage": 0.92},
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000ac",
+                "agent-config-fail",
+                False,
+                {"recall": 0.4, "unauthorized_outputs": 1, "evidence_coverage": 0.5},
+            ),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO ai.evaluation
+                      (tenant_id, id, snapshot_id, model, test_set, scores, passed)
+                    VALUES (:t, :id, :snap, 'mock/nexus-1', :test_set, CAST(:scores AS jsonb), :passed)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET snapshot_id = EXCLUDED.snapshot_id, model = EXCLUDED.model,
+                        test_set = EXCLUDED.test_set, scores = EXCLUDED.scores,
+                        passed = EXCLUDED.passed
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": eval_id,
+                    "snap": policy_snapshot_id,
+                    "test_set": test_set,
+                    "scores": json.dumps(scores, ensure_ascii=False),
+                    "passed": passed,
+                },
+            )
         # P10 风险总览演示：同日关闭再重开事件（重开单列且期末只计一个活跃事件）
         p10_risk_id = str(uuid5(NAMESPACE_URL, "nexus-p10-risk:reopen"))
         conn.execute(
