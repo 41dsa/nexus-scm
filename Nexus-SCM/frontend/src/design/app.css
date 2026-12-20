@@ -1078,3 +1078,27 @@ body {
   height: auto;
   max-height: 380px;
 }
+
+.assistant-answer {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f7f8;
+  border: 1px solid #dbe4e6;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.assistant-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.assistant-sections h3,
+.order-group-card h3 {
+  margin: 12px 0 8px;
+  font-size: 14px;
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.modules.gov.agents import router as agents_router
+from app.modules.gov.assistant import router as assistant_router
 from app.modules.gov.audits import router as audits_router
 from app.modules.gov.batches import router as batches_router
 from app.modules.gov.connectors import router as connectors_router
@@ -48,6 +49,7 @@ router.include_router(batches_router)
 router.include_router(efficiency_router)
 router.include_router(events_router)
 router.include_router(audits_router)
+router.include_router(assistant_router)
 router.include_router(agents_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)

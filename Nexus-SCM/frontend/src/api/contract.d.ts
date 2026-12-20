@@ -7884,6 +7884,7 @@ export interface components {
             snapshot_id: string;
             /** Format: uuid */
             thread_id?: string;
+            context?: components["schemas"]["AssistantContext"];
         };
         AssistantBriefInput: {
             /**
@@ -7922,6 +7923,31 @@ export interface components {
             digest?: string;
             /** Format: uuid */
             run_id?: string;
+            /** Format: uuid */
+            turn_id?: string;
+            seq?: number;
+            question?: string;
+            /** Format: uuid */
+            actor_id?: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            /** Format: date-time */
+            created_at?: string;
+            facts?: string[];
+            hypotheses?: string[];
+            blocked_instructions?: string[];
+            missing_inputs?: string[];
+            raw_detail_links?: components["schemas"]["AssistantRawLink"][];
+            citations?: components["schemas"]["AssistantCitation"][];
+            tool_calls?: components["schemas"]["AssistantToolCall"][];
+            context?: components["schemas"]["AssistantContext"];
+            context_changed?: boolean;
+            draft?: boolean;
+            degraded?: boolean;
+            model?: string;
+            currency?: string;
+            cost?: string;
+            tokens?: number;
         };
         AssistantRowPage: {
             /** @description 当前页数据 */
@@ -7950,6 +7976,10 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["AssistantSummary"];
+            threads?: components["schemas"]["AssistantThreadBrief"][];
+            sites?: components["schemas"]["AssistantSiteBrief"][];
+            materials?: components["schemas"]["AssistantMaterialBrief"][];
         };
         AgentsRunInput: {
             /**
@@ -10384,6 +10414,83 @@ export interface components {
             ref_no: string;
             mode: string;
             carrier: string;
+        };
+        AssistantContext: {
+            /** Format: uuid */
+            org_id?: string;
+            org_code?: string;
+            /** Format: uuid */
+            material_id?: string;
+            material_code?: string;
+            /** Format: uuid */
+            site_id?: string;
+            site_code?: string;
+            /** Format: uuid */
+            previous_material_id?: string;
+            /** Format: uuid */
+            previous_site_id?: string;
+            previous_site_code?: string;
+            previous_material_code?: string;
+        };
+        AssistantCitation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            doc_id?: string;
+            locator: string;
+            fragment: string;
+            /** Format: date-time */
+            source_at: string;
+            invalid: boolean;
+            source_key?: string;
+        };
+        AssistantToolCall: {
+            step: number;
+            tool: string;
+            outcome: string;
+            args_hash: string;
+            request_key: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        AssistantRawLink: {
+            label: string;
+            path: string;
+        };
+        AssistantSummary: {
+            run_count: number;
+            ok_count: number;
+            partial_count: number;
+            degraded_count: number;
+            blocked_count: number;
+            conflict_count: number;
+            draft_count: number;
+            blocked_instruction_count: number;
+        };
+        AssistantThreadBrief: {
+            /** Format: uuid */
+            thread_id: string;
+            /** Format: uuid */
+            owner_id: string;
+            state: string;
+            /** Format: date-time */
+            created_at: string;
+            run_count: number;
+            latest_question?: string;
+        };
+        AssistantSiteBrief: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kind: string;
+            zone: string;
+        };
+        AssistantMaterialBrief: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            family: string;
+            uom: string;
         };
     };
     responses: {

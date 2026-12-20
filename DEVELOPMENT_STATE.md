@@ -7,9 +7,9 @@
 | 指标 | 值 |
 |---|---|
 | 任务总数 | 94 |
-| 已完成 | 34（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P11、P14、P17、P21、P24、P27、P28、P29、P30、P33、P34、P35、P44、P47、P50、P51、P54、P56、P59、P60、P61、P63） |
-| 进行中 | 无（P35 已完成，待提交后进入下一项） |
-| 下一项 | P43 AI 中心 / AI助手（另有 P48/P53/P55/P05/P10/P36/P45/P62/P09/P13/P22/P32/P06/P31 可开始） |
+| 已完成 | 35（F01、F02、F03、F04、F05、F06、F07、F08、F09、P01、P03、P04、P08、P11、P14、P17、P21、P24、P27、P28、P29、P30、P33、P34、P35、P43、P44、P47、P50、P51、P54、P56、P59、P60、P61、P63） |
+| 进行中 | 无（P43 已完成，待提交后进入下一项） |
+| 下一项 | P48 AI 中心 / 运行日志（另有 P53/P55/P05/P10/P36/P45/P62/P09/P13/P22/P32/P06/P31 可开始） |
 
 ## 已完成任务
 
@@ -50,6 +50,7 @@
 | P30 | 库存管理 / 需求预测 | 冻结训练截止日与异常订单标记排除、基准与情景双保留及增幅调整、人工修订独立留痕与版本冲突、WAPE 回测不使用未来样本与零分母不适用、新品无样本类比/人工录入提示；迁移 0005 与真实页面/Playwright 三宽度截图 |
 | P33 | 物流运输 / 运输地图 | 计划线路与实际轨迹分离、快照截点过滤未来里程碑、定位过期只显示最后定位及时间不虚构当前位置、无定位仅计划线路、序号/时间断点无信号区间、迟到旧消息不回退、离线 SVG 地图与节点时间线；真实页面与 Playwright 三宽度截图 |
 | P35 | 物流运输 / 运输详情 | 发生时间排序时间线、ETA 修订历史与更新来源、快照截点回退、签收冻结预测并触发到货对账任务/通知、联系承运人创建带运单号核验任务与站内通知、晚到位置只补历史不回退签收；迁移 0006 与真实页面/Playwright 三宽度截图 |
+| P43 | AI 中心 / AI助手 | 授权库存/风险/根因/收益/物流/ETA 工具取证、知识引用与注入阻断、证据数值冲突差异、事实假设分列、上下文显式更新重鉴权、工具/模型不可用降级与原始明细入口、审批前运营简报草稿、回答下载保留来源；迁移 0007 与真实页面/Playwright 三宽度截图 |
 
 ## 正在执行的任务
 
@@ -57,19 +58,19 @@
 
 ## 下一项任务
 
-**P43 AI 中心 / AI助手**（依赖 F09 P47，已就绪）
+**P48 AI 中心 / 运行日志**（依赖 F09 P43，已就绪）
 
-验收要点：以 `python3 task.py P43` 输出为准；需复用 F09 AI 网关工具白名单、检索授权、费用熔断与 P47 知识引用证据。
+验收要点：以 `python3 task.py P48` 输出为准；需复用 AI 网关运行/工具调用/引用留痕与费用、脱敏日志。
 
 建议步骤：
 
-1. `python3 task.py P43`，按需读取 AI 助手相关契约与 `ai.*` 表及 docs/DESIGN_SYSTEM.md / 原型。
-2. 复用 `app/core/ai_gateway.py`、`ai_knowledge.py`；实现会话/消息、授权工具调用、证据引用、无权限拒绝与降级提示，不伪造 AI 结果。
-3. 补后端测试与 Playwright 三宽度截图到 `docs/evidence/P43/`。
+1. `python3 task.py P48`，按需读取运行日志相关契约与 `ai.*` 表及 docs/DESIGN_SYSTEM.md / 原型。
+2. 复用 `app/core/ai_gateway.py`、`app/modules/gov/assistant.py` 的 ai.run/ai.tool_call/ai.cite 数据；实现运行日志列表筛选、脱敏参数摘要、费用/令牌、工具与引用查看。
+3. 补后端测试与 Playwright 三宽度截图到 `docs/evidence/P48/`。
 
 关键前置事实：
 
-- AI 网关：`app/core/ai_gateway.py`；知识检索：`app/core/ai_knowledge.py`；迁移 head：`0006_journey_eta_reconcile`。
+- AI 留痕：`ai.run`、`ai.tool_call`、`ai.cite`；助手：`app/modules/gov/assistant.py`；迁移 head：`0007_assistant_context`。
 - 本机联调端口：后端 8010 / 前端 5174（8000/5173 被其他项目占用）。
 
 ## 已通过的测试
@@ -84,7 +85,7 @@
 | `frontend: npm run build` | 通过，路由懒加载分块；主包 908.61 kB（gzip 292.73 kB） |
 | `frontend: npm run verify:api` | 通过，重新生成后与提交物无差异 |
 | `backend: uv sync --frozen && uv run ruff check .` | 通过，无告警 |
-| `backend: uv run pytest` | 通过，205 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P11 3 + P14 4 + P24 4 + P27 3 + P30 3 + P33 3 + P35 3 + P44 3 + P47 3 + P50 2 + P51 3 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
+| `backend: uv run pytest` | 通过，208 个用例（F02 35 + F03 23 + F04 22 + P59 5 + F06 12 + F07 10 + F08 6 + F09 10 + P08 6 + P11 3 + P14 4 + P24 4 + P27 3 + P30 3 + P33 3 + P35 3 + P43 3 + P44 3 + P47 3 + P50 2 + P51 3 + P63 3 + P60 6 + P61 4 + P03 5 + P04 5 + P54 4 + P01 2 + P56 4 + P28 2 + P17 3 + P21 2 + P29 1 + P34 1） |
 | `backend: alembic upgrade head`（nexus_scm 库） | 通过，建 88 表，版本推进到 `0003_connector_state` |
 | 本地冒烟：`GET /api/session`（模拟身份 + nexus_app） | 200 返回 person/orgs/permissions/trace；越权组织 403 |
 | `backend: docs/Nexus-Checks.sql` 在迁移产物上 | 通过 |
