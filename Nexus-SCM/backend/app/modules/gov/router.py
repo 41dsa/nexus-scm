@@ -20,6 +20,7 @@ from app.modules.gov.inventory_health import router as inventory_health_router
 from app.modules.gov.jobs import router as jobs_router
 from app.modules.gov.journeys import router as journeys_router
 from app.modules.gov.knowledge import router as knowledge_router
+from app.modules.gov.map import router as map_router
 from app.modules.gov.master_data import router as master_data_router
 from app.modules.gov.notifications import router as notifications_router
 from app.modules.gov.order_history import router as order_history_router
@@ -48,6 +49,7 @@ router.include_router(returns_router)
 router.include_router(savings_router)
 router.include_router(jobs_router)
 router.include_router(knowledge_router)
+router.include_router(map_router)
 router.include_router(users_router)
 router.include_router(files_router)
 router.include_router(batches_router)

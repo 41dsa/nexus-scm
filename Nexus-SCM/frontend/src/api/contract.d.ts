@@ -4459,6 +4459,17 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            code?: string;
+            kind?: string;
+            zone?: string;
+            calendar?: string;
+            region?: string;
+            leg_count?: number;
+            active_leg_count?: number;
+            waybill_count?: number;
+            risk_count?: number;
+            risk_fingerprints?: string[];
+            route_count?: number;
         };
         MapRowPage: {
             /** @description 当前页数据 */
@@ -4487,6 +4498,12 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            routes?: components["schemas"]["MapRoute"][];
+            clusters?: components["schemas"]["MapCluster"][];
+            unlocated?: components["schemas"]["MapUnlocated"][];
+            summary?: components["schemas"]["MapSummary"];
+            regions?: string[];
+            files?: components["schemas"]["MapFileBrief"][];
         };
         NetworkLinkInput: {
             /** Format: uuid */
@@ -10735,6 +10752,100 @@ export interface components {
             object_key: string;
             digest: string;
             classification: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        MapRouteWaybill: {
+            /** Format: uuid */
+            shipment_id: string;
+            ref_no: string;
+            carrier: string;
+            mode: string;
+            /** Format: uuid */
+            leg_id: string;
+            /** Format: date-time */
+            planned_at: string;
+            /** Format: date-time */
+            eta?: string;
+            /** Format: date-time */
+            actual_at?: string;
+            /** @enum {string} */
+            status: "in_transit" | "arrived";
+            position_source: string;
+            last_location: string;
+            /** Format: date-time */
+            last_collected_at: string;
+            stale: boolean;
+        };
+        MapRoute: {
+            route_key: string;
+            /** Format: uuid */
+            origin_id: string;
+            origin_code: string;
+            origin_kind: string;
+            origin_region?: string;
+            origin_lat?: string;
+            origin_lon?: string;
+            /** Format: uuid */
+            target_id: string;
+            target_code: string;
+            target_kind: string;
+            target_region?: string;
+            target_lat?: string;
+            target_lon?: string;
+            level: number;
+            waybill_count: number;
+            in_transit_count: number;
+            stale_count: number;
+            waybills: components["schemas"]["MapRouteWaybill"][];
+        };
+        MapClusterMember: {
+            /** Format: uuid */
+            site_id: string;
+            code: string;
+            kind: string;
+            level: number;
+            leg_count: number;
+            waybill_count: number;
+            risk_count: number;
+        };
+        MapCluster: {
+            cluster_id: string;
+            lat: string;
+            lon: string;
+            node_count: number;
+            members: components["schemas"]["MapClusterMember"][];
+        };
+        MapUnlocated: {
+            /** Format: uuid */
+            site_id: string;
+            code: string;
+            kind: string;
+            zone: string;
+            level: number;
+            reason: string;
+            risk_count?: number;
+        };
+        MapRegionCount: {
+            region: string;
+            node_count: number;
+        };
+        MapSummary: {
+            node_count: number;
+            located_count: number;
+            unlocated_count: number;
+            route_count: number;
+            waybill_count: number;
+            in_transit_count: number;
+            stale_count: number;
+            region_counts: components["schemas"]["MapRegionCount"][];
+            note: string;
+        };
+        MapFileBrief: {
+            /** Format: uuid */
+            id: string;
+            classification: string;
+            digest: string;
             /** Format: date-time */
             created_at?: string;
         };

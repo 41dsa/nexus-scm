@@ -1794,7 +1794,15 @@
           "logi.site",
           "logi.leg",
           "risk.risk",
-          "gov.request_record"
+          "gov.request_record",
+          "logi.milestone",
+          "logi.shipment",
+          "gov.snapshot",
+          "gov.org",
+          "gov.audit",
+          "gov.file_ref",
+          "gov.person",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-CTL-005"
@@ -2009,7 +2017,16 @@
         "x-tables": [
           "logi.site",
           "logi.leg",
-          "risk.risk"
+          "risk.risk",
+          "logi.milestone",
+          "logi.shipment",
+          "gov.snapshot",
+          "gov.org",
+          "gov.audit",
+          "gov.file_ref",
+          "gov.person",
+          "gov.job",
+          "gov.request_record"
         ],
         "x-requirements": [
           "SCM-FR-CTL-001",
@@ -31364,6 +31381,60 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "calendar": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waybill_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_fingerprints": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "route_count": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "additionalProperties": false,
@@ -31430,6 +31501,46 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "routes": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/MapRoute"
+            }
+          },
+          "clusters": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/MapCluster"
+            }
+          },
+          "unlocated": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/MapUnlocated"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/MapSummary"
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/MapFileBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -48520,6 +48631,419 @@
           "object_key",
           "digest",
           "classification"
+        ]
+      },
+      "MapRouteWaybill": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "leg_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actual_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_transit",
+              "arrived"
+            ]
+          },
+          "position_source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "last_location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "last_collected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "ref_no",
+          "carrier",
+          "mode",
+          "leg_id",
+          "planned_at",
+          "status",
+          "position_source",
+          "last_location",
+          "last_collected_at",
+          "stale"
+        ]
+      },
+      "MapRoute": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "route_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_lat": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "origin_lon": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_lat": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "target_lon": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "waybill_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_transit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stale_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waybills": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/MapRouteWaybill"
+            }
+          }
+        },
+        "required": [
+          "route_key",
+          "origin_id",
+          "origin_code",
+          "origin_kind",
+          "target_id",
+          "target_code",
+          "target_kind",
+          "level",
+          "waybill_count",
+          "in_transit_count",
+          "stale_count",
+          "waybills"
+        ]
+      },
+      "MapClusterMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waybill_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "site_id",
+          "code",
+          "kind",
+          "level",
+          "leg_count",
+          "waybill_count",
+          "risk_count"
+        ]
+      },
+      "MapCluster": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cluster_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "lat": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "lon": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "node_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "members": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/MapClusterMember"
+            }
+          }
+        },
+        "required": [
+          "cluster_id",
+          "lat",
+          "lon",
+          "node_count",
+          "members"
+        ]
+      },
+      "MapUnlocated": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "risk_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "site_id",
+          "code",
+          "kind",
+          "zone",
+          "level",
+          "reason"
+        ]
+      },
+      "MapRegionCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "node_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "region",
+          "node_count"
+        ]
+      },
+      "MapSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "node_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "located_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unlocated_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "route_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waybill_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_transit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stale_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "region_counts": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/MapRegionCount"
+            }
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "node_count",
+          "located_count",
+          "unlocated_count",
+          "route_count",
+          "waybill_count",
+          "in_transit_count",
+          "stale_count",
+          "region_counts",
+          "note"
+        ]
+      },
+      "MapFileBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "classification",
+          "digest"
         ]
       }
     },

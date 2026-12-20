@@ -3092,6 +3092,98 @@ def seed_data(engine) -> None:
                     "result": row["reason"],
                 },
             )
+        # P05 全球地图演示：带坐标节点、风险指纹关联节点、海外节点与节点导入文件（含无坐标仓库）
+        from app.core.storage import LocalObjectStore as _P05Store
+        from app.core.storage import compute_checksum as _p05_checksum
+
+        p05_org = str(demo.ORG_HUADONG)
+        p05_actor = str(demo.ACCOUNTS_BY_KEY["planner"].person_id)
+        p05_risks = [
+            ("P05-WH-SUZHOU-补货延迟", 3),
+            ("P05-SITE-HZ-库存缺口", 2),
+            ("P05-SITE-NB-港口拥堵", 4),
+        ]
+        for fingerprint, level in p05_risks:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.risk
+                      (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at, state)
+                    VALUES (:t, :id, :org, :owner, :fp, :level, :detected, 'open')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, owner_id = EXCLUDED.owner_id,
+                        fingerprint = EXCLUDED.fingerprint, level = EXCLUDED.level,
+                        state = 'open', closed_at = NULL, conclusion = NULL
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p05-risk:{fingerprint}")),
+                    "org": p05_org,
+                    "owner": p05_actor,
+                    "fp": fingerprint,
+                    "level": level,
+                    "detected": datetime(2026, 12, 19, tzinfo=UTC),
+                },
+            )
+        p05_sites = [
+            ("GZ", "SITE-GZ", "DC", "Asia/Shanghai", "D", "23.13", "113.26"),
+            ("LON", "SITE-LON", "PORT", "Europe/London", "D", "51.50", "-0.12"),
+        ]
+        for key_name, code, kind, zone, calendar, lat_text, lon_text in p05_sites:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.site
+                      (tenant_id, id, org_id, code, kind, zone, calendar, lat, lon)
+                    VALUES (:t, :id, :org, :code, :kind, :zone, :calendar,
+                            CAST(:lat AS numeric), CAST(:lon AS numeric))
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET code = EXCLUDED.code, kind = EXCLUDED.kind, zone = EXCLUDED.zone,
+                        calendar = EXCLUDED.calendar, lat = EXCLUDED.lat, lon = EXCLUDED.lon
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p05-site:{key_name}")),
+                    "org": p05_org,
+                    "code": code,
+                    "kind": kind,
+                    "zone": zone,
+                    "calendar": calendar,
+                    "lat": lat_text,
+                    "lon": lon_text,
+                },
+            )
+        p05_file_id = "00000000-0000-0000-0000-0000000000a9"
+        p05_csv = (
+            "节点编码,节点类型,时区,日历,纬度,经度\n"
+            "NODE-P05-01,DC,Asia/Shanghai,D,31.50,120.90\n"
+            "NODE-P05-NOCOORD,WH,Asia/Shanghai,D,,\n"
+        )
+        p05_bytes = p05_csv.encode("utf-8-sig")
+        p05_digest = _p05_checksum(p05_bytes)
+        _P05Store().put_bytes(p05_file_id, p05_bytes)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.file_ref
+                  (tenant_id, id, org_id, object_key, digest, classification, retain_until, legal_hold)
+                VALUES (:t, :id, :org, :key, :digest, 'node_import', '2027-12-31', false)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET org_id = EXCLUDED.org_id, object_key = EXCLUDED.object_key,
+                    digest = EXCLUDED.digest, classification = EXCLUDED.classification,
+                    retain_until = EXCLUDED.retain_until
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p05_file_id,
+                "org": p05_org,
+                "key": f"{demo.TENANT_ID}/{p05_org}/p05-nodes.csv",
+                "digest": p05_digest,
+            },
+        )
         conn.commit()
 
 
