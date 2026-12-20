@@ -3072,12 +3072,14 @@ def seed_data(engine) -> None:
                 text(
                     """
                     INSERT INTO gov.problem
-                      (tenant_id, id, batch_id, business_key, original_ref, owner_id, result)
-                    VALUES (:t, :id, :batch, :key, :ref, :owner, :result)
+                      (tenant_id, id, batch_id, business_key, original_ref, owner_id, result,
+                       org_id, state, rule_code, severity)
+                    VALUES (:t, :id, :batch, :key, :ref, :owner, :result,
+                            :org, 'open', 'import_rejected', 'warning')
                     ON CONFLICT (tenant_id, id) DO UPDATE
                     SET batch_id = EXCLUDED.batch_id, business_key = EXCLUDED.business_key,
                         original_ref = EXCLUDED.original_ref, owner_id = EXCLUDED.owner_id,
-                        result = EXCLUDED.result
+                        result = EXCLUDED.result, org_id = EXCLUDED.org_id
                     """
                 ),
                 {
@@ -3089,6 +3091,7 @@ def seed_data(engine) -> None:
                     "key": row["business_key"],
                     "ref": f"row:{row['row_no']}",
                     "owner": p55_actor,
+                    "org": str(demo.ORG_HUADONG),
                     "result": row["reason"],
                 },
             )
@@ -3534,6 +3537,174 @@ def seed_data(engine) -> None:
                 "org": p36_org,
                 "actor": p36_actor,
                 "key": f"files.scan:{p36_file_id}",
+            },
+        )
+        # P57 数据质量演示：坏数据批次、原始问题行与已扫描修正文件（模拟）
+        from app.core.storage import LocalObjectStore as _P57Store
+        from app.core.storage import compute_checksum as _p57_checksum
+
+        p57_org = str(demo.ORG_HUADONG)
+        p57_actor = str(demo.ACCOUNTS_BY_KEY["planner"].person_id)
+        p57_batch_id = "00000000-0000-0000-0000-0000000000ad"
+        p57_raw1 = "00000000-0000-0000-0000-0000000000d1"
+        p57_raw2 = "00000000-0000-0000-0000-0000000000d2"
+        p57_problem_id = "00000000-0000-0000-0000-0000000000d3"
+        p57_leg_id = str(uuid5(NAMESPACE_URL, "nexus-p36-leg:01"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.batch
+                  (tenant_id, id, connector_id, checksum, from_seq, to_seq, expected, actual, state)
+                VALUES (:t, :id, :conn, 'demo-p57-batch', 1, 2, 2, 2, 'ready')
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET connector_id = EXCLUDED.connector_id, checksum = EXCLUDED.checksum,
+                    from_seq = EXCLUDED.from_seq, to_seq = EXCLUDED.to_seq,
+                    expected = EXCLUDED.expected, actual = EXCLUDED.actual, state = 'ready'
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p57_batch_id,
+                "conn": str(demo.DEMO_CONNECTOR_ID),
+            },
+        )
+        for raw_id, ext, event_key, occurred, obj, checksum in (
+            (
+                p57_raw1,
+                "P57-BAD-01",
+                "p57-bad-1",
+                datetime(2026, 12, 19, 0, 0, tzinfo=UTC),
+                f"logi.leg:{p57_leg_id}",
+                "BAD-CHECKSUM-LEGACY",
+            ),
+            (
+                p57_raw2,
+                "P57-BAD-02",
+                "p57-bad-2",
+                datetime(2026, 12, 19, 1, 0, tzinfo=UTC),
+                "logi.leg:00000000-0000-0000-0000-000000000002",
+                "sha256:" + "d" * 64,
+            ),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.raw_event
+                      (tenant_id, id, batch_id, connector_id, external, rev, event_key,
+                       occurred_at, object_key, checksum)
+                    VALUES (:t, :id, :batch, :conn, :ext, 1, :key, :occurred, :obj, :checksum)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": raw_id,
+                    "batch": p57_batch_id,
+                    "conn": str(demo.DEMO_CONNECTOR_ID),
+                    "ext": ext,
+                    "key": event_key,
+                    "occurred": occurred,
+                    "obj": obj,
+                    "checksum": checksum,
+                },
+            )
+        conn.execute(
+            text(
+                """
+                UPDATE gov.problem
+                SET state = 'open',
+                    result = CASE WHEN business_key = 'P57-BAD-02'
+                                  THEN '校验失败：引用的业务对象不存在（演示待隔离）'
+                                  ELSE '校验失败：校验和格式无效（需 sha256: 加 64 位小写十六进制）' END,
+                    fixed_value = NULL, evidence_id = NULL, fixed_by = NULL, fixed_at = NULL,
+                    verified_by = NULL, verified_at = NULL, replay_ref = NULL
+                WHERE tenant_id = :t AND batch_id = :batch
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "batch": p57_batch_id},
+        )
+        p57_original = json.dumps(
+            {
+                "id": p57_raw1,
+                "external": "P57-BAD-01",
+                "rev": 1,
+                "event_key": "p57-bad-1",
+                "occurred_at": "2026-12-19T00:00:00+00:00",
+                "object_key": f"logi.leg:{p57_leg_id}",
+                "checksum": "BAD-CHECKSUM-LEGACY",
+            },
+            ensure_ascii=False,
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.problem
+                  (tenant_id, id, batch_id, business_key, original_ref, owner_id, result,
+                   org_id, state, rule_code, severity, original_value)
+                VALUES (:t, :id, :batch, 'P57-BAD-01', :ref, :owner,
+                        '校验失败：校验和格式无效（需 sha256: 加 64 位小写十六进制）',
+                        :org, 'open', 'invalid_checksum', 'error', :original)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET batch_id = EXCLUDED.batch_id, business_key = EXCLUDED.business_key,
+                    original_ref = EXCLUDED.original_ref, owner_id = EXCLUDED.owner_id,
+                    result = EXCLUDED.result, org_id = EXCLUDED.org_id, state = 'open',
+                    rule_code = EXCLUDED.rule_code, severity = EXCLUDED.severity,
+                    original_value = EXCLUDED.original_value, fixed_value = NULL,
+                    evidence_id = NULL, fixed_by = NULL, fixed_at = NULL,
+                    verified_by = NULL, verified_at = NULL, replay_ref = NULL
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p57_problem_id,
+                "batch": p57_batch_id,
+                "ref": f"raw_event:{p57_raw1}",
+                "owner": p57_actor,
+                "org": p57_org,
+                "original": p57_original,
+            },
+        )
+        p57_fix_checksum = "sha256:" + "e" * 64
+        p57_fix_bytes = json.dumps({"checksum": p57_fix_checksum}).encode()
+        p57_fix_digest = _p57_checksum(p57_fix_bytes)
+        p57_fix_file_id = "00000000-0000-0000-0000-0000000000ae"
+        _P57Store().put_bytes(p57_fix_file_id, p57_fix_bytes)
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.file_ref
+                  (tenant_id, id, org_id, object_key, digest, classification, retain_until, legal_hold)
+                VALUES (:t, :id, :org, :key, :digest, 'quality_fix', '2027-12-31', false)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET org_id = EXCLUDED.org_id, object_key = EXCLUDED.object_key,
+                    digest = EXCLUDED.digest, classification = EXCLUDED.classification,
+                    retain_until = EXCLUDED.retain_until
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p57_fix_file_id,
+                "org": p57_org,
+                "key": f"{demo.TENANT_ID}/{p57_org}/p57-quality-fix.json",
+                "digest": p57_fix_digest,
+            },
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO gov.job
+                  (tenant_id, id, org_id, actor_id, job_key, kind, state, attempts)
+                VALUES (:t, :id, :org, :actor, :key, 'files.scan', 'succeeded', 1)
+                ON CONFLICT (tenant_id, job_key) DO UPDATE
+                SET state = 'succeeded', attempts = GREATEST(gov.job.attempts, 1)
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(uuid5(NAMESPACE_URL, f"nexus-p57-scan-job:{p57_fix_file_id}")),
+                "org": p57_org,
+                "actor": p57_actor,
+                "key": f"files.scan:{p57_fix_file_id}",
             },
         )
         conn.commit()

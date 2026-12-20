@@ -30,6 +30,7 @@ from app.modules.gov.orders import router as orders_router
 from app.modules.gov.orgs import router as orgs_router
 from app.modules.gov.permissions import router as permissions_router
 from app.modules.gov.policies import router as policies_router
+from app.modules.gov.quality import router as quality_router
 from app.modules.gov.returns import router as returns_router
 from app.modules.gov.risk_trends import router as risk_trends_router
 from app.modules.gov.risks import router as risks_router
@@ -49,6 +50,7 @@ router.include_router(session_router)
 router.include_router(runs_router)
 router.include_router(risks_router)
 router.include_router(risk_trends_router)
+router.include_router(quality_router)
 router.include_router(delays_router)
 router.include_router(returns_router)
 router.include_router(savings_router)

@@ -9553,6 +9553,27 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            rule_code?: string;
+            /** @enum {string} */
+            severity?: "error" | "warning";
+            original_ref?: string;
+            original_value?: string;
+            fixed_value?: string;
+            /** Format: uuid */
+            evidence_id?: string;
+            /** Format: uuid */
+            fixed_by?: string;
+            /** Format: date-time */
+            fixed_at?: string;
+            /** Format: uuid */
+            verified_by?: string;
+            /** Format: date-time */
+            verified_at?: string;
+            replay_ref?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
         };
         QualityRowPage: {
             /** @description 当前页数据 */
@@ -9581,6 +9602,9 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["QualitySummary"];
+            batches?: components["schemas"]["QualityBatchBrief"][];
+            files?: components["schemas"]["QualityFileBrief"][];
         };
         SyncRetryInput: {
             /**
@@ -11060,6 +11084,32 @@ export interface components {
             identity_key: string;
             role_code: string;
             allowed_tools: string[];
+        };
+        QualitySummary: {
+            total: number;
+            open: number;
+            fixed: number;
+            verified: number;
+            blocked_batches: number;
+            verification_rate: string;
+            note: string;
+        };
+        QualityBatchBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            connector_id: string;
+            state: string;
+            checksum: string;
+            expected: number;
+            actual: number;
+            problem_count: number;
+        };
+        QualityFileBrief: {
+            /** Format: uuid */
+            id: string;
+            classification: string;
+            digest: string;
         };
     };
     responses: {

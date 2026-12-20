@@ -635,8 +635,10 @@ def preview_import(
                 text(
                     """
                     INSERT INTO gov.problem
-                      (tenant_id, batch_id, business_key, original_ref, owner_id, result)
-                    VALUES (:tenant, :batch, :key, :ref, :owner, :result)
+                      (tenant_id, batch_id, business_key, original_ref, owner_id, result,
+                       org_id, state, rule_code, severity)
+                    VALUES (:tenant, :batch, :key, :ref, :owner, :result,
+                            :org, 'open', 'import_rejected', 'warning')
                     """
                 ),
                 {
@@ -645,6 +647,7 @@ def preview_import(
                     "key": row["business_key"],
                     "ref": f"row:{row['row_no']}",
                     "owner": str(context.principal.person_id),
+                    "org": str(context.org_id),
                     "result": row.get("reason") or "；".join(row.get("errors") or []),
                 },
             )

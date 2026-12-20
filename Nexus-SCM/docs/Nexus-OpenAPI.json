@@ -23109,7 +23109,12 @@
           "gov.problem",
           "gov.batch",
           "gov.raw_event",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.connector",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-DAT-017",
@@ -23217,7 +23222,12 @@
           "gov.problem",
           "gov.batch",
           "gov.raw_event",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.connector",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-DAT-019"
@@ -23326,7 +23336,12 @@
           "gov.problem",
           "gov.batch",
           "gov.raw_event",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.connector",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-DAT-020",
@@ -23546,7 +23561,12 @@
         "x-tables": [
           "gov.problem",
           "gov.batch",
-          "gov.raw_event"
+          "gov.raw_event",
+          "gov.connector",
+          "gov.file_ref",
+          "gov.job",
+          "gov.audit",
+          "gov.org"
         ],
         "x-requirements": [
           "SCM-FR-DAT-017",
@@ -44619,6 +44639,64 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "rule_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "original_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "original_value": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "fixed_value": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fixed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fixed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replay_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -44686,6 +44764,23 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/QualitySummary"
+          },
+          "batches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/QualityBatchBrief"
+            }
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/QualityFileBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -49894,6 +49989,119 @@
           "identity_key",
           "role_code",
           "allowed_tools"
+        ]
+      },
+      "QualitySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fixed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "blocked_batches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verification_rate": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "total",
+          "open",
+          "fixed",
+          "verified",
+          "blocked_batches",
+          "verification_rate",
+          "note"
+        ]
+      },
+      "QualityBatchBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connector_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "checksum": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actual": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "problem_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "connector_id",
+          "state",
+          "checksum",
+          "expected",
+          "actual",
+          "problem_count"
+        ]
+      },
+      "QualityFileBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classification": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "classification",
+          "digest"
         ]
       }
     },

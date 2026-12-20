@@ -123,6 +123,9 @@ const DelaysPage = lazy(() =>
 const AgentConfigPage = lazy(() =>
   import("./pages/AgentConfigPage").then((module) => ({ default: module.AgentConfigPage })),
 );
+const QualityPage = lazy(() =>
+  import("./pages/QualityPage").then((module) => ({ default: module.QualityPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -190,6 +193,7 @@ const router = createBrowserRouter([
       { path: "p/10", element: <LazyRoute><RiskOverviewPage /></LazyRoute> },
       { path: "p/36", element: <LazyRoute><DelaysPage /></LazyRoute> },
       { path: "p/45", element: <LazyRoute><AgentConfigPage /></LazyRoute> },
+      { path: "p/57", element: <LazyRoute><QualityPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },
