@@ -3184,6 +3184,60 @@ def seed_data(engine) -> None:
                 "digest": p05_digest,
             },
         )
+        # P10 风险总览演示：同日关闭再重开事件（重开单列且期末只计一个活跃事件）
+        p10_risk_id = str(uuid5(NAMESPACE_URL, "nexus-p10-risk:reopen"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.risk
+                  (tenant_id, id, org_id, owner_id, fingerprint, level, detected_at,
+                   closed_at, state, conclusion)
+                VALUES (:t, :id, :org, :owner, 'P10-同日关闭重开演示', 3, :detected,
+                        NULL, 'active', NULL)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET org_id = EXCLUDED.org_id, owner_id = EXCLUDED.owner_id,
+                    fingerprint = EXCLUDED.fingerprint, level = EXCLUDED.level,
+                    detected_at = EXCLUDED.detected_at, closed_at = NULL,
+                    state = 'active', conclusion = NULL
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p10_risk_id,
+                "org": str(demo.ORG_HUADONG),
+                "owner": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "detected": datetime(2026, 12, 18, 8, 0, tzinfo=UTC),
+            },
+        )
+        for origin, observed, event_name, reason in (
+            ("risk_close", datetime(2026, 12, 20, 9, 0, tzinfo=UTC), "close", "同日关闭演示"),
+            ("risk_reopen", datetime(2026, 12, 20, 11, 0, tzinfo=UTC), "reopen", "发现误关同日重开"),
+        ):
+            external_key = f"{origin}:{p10_risk_id}:{observed.isoformat()}"
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO risk.signal
+                      (tenant_id, id, risk_id, origin, external, subject, observed_at, evidence)
+                    VALUES (:t, :id, :risk, :origin, :ext, :subject, :observed, :evidence)
+                    ON CONFLICT (tenant_id, origin, external) DO UPDATE
+                    SET risk_id = EXCLUDED.risk_id, subject = EXCLUDED.subject,
+                        observed_at = EXCLUDED.observed_at, evidence = EXCLUDED.evidence
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": str(uuid5(NAMESPACE_URL, f"nexus-p10-signal:{origin}")),
+                    "risk": p10_risk_id,
+                    "origin": origin,
+                    "ext": external_key,
+                    "subject": f"risk:{p10_risk_id}",
+                    "observed": observed,
+                    "evidence": json.dumps(
+                        {"event": event_name, "reason": reason}, ensure_ascii=False
+                    ),
+                },
+            )
         conn.commit()
 
 

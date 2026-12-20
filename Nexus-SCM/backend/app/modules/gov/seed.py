@@ -221,6 +221,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         org_ids=(ORG_HUADONG,),
         role_code="system_admin",
         actions=(
+            "risk-trends.read",
             "map.read",
             "map.import-nodes",
             "imports.preview",

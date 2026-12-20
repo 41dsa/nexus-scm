@@ -4872,6 +4872,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["RiskTrendsSummary"];
+            drill?: components["schemas"]["RiskTrendDrill"];
         };
         RisksAssignInput: {
             /** @description 当前批次目标及其预期版本 */
@@ -10849,6 +10851,59 @@ export interface components {
             /** Format: date-time */
             created_at?: string;
         };
+        RiskTrendDailyTotal: {
+            /** Format: date */
+            period: string;
+            total_opened: number;
+            total_closed: number;
+            total_reopened: number;
+            total_active: number;
+        };
+        RiskTrendsSummary: {
+            /** Format: date-time */
+            window_from: string;
+            /** Format: date-time */
+            window_to: string;
+            /** Format: date-time */
+            as_of: string;
+            days: number;
+            daily_totals: components["schemas"]["RiskTrendDailyTotal"][];
+            total_opened: number;
+            total_closed: number;
+            total_reopened: number;
+            latest_active: number;
+            level_sums_match: boolean;
+            note: string;
+        };
+        RiskDrillEvent: {
+            /** Format: uuid */
+            id: string;
+            fingerprint: string;
+            level: number;
+            state: string;
+            /** Format: date-time */
+            detected_at: string;
+            /** Format: date-time */
+            closed_at?: string;
+            /** Format: uuid */
+            owner_id?: string;
+            /** Format: date-time */
+            reopened_at?: string;
+            conclusion?: string;
+        };
+        RiskTrendDrill: {
+            /** Format: date */
+            period: string;
+            /** @enum {string} */
+            metric: "opened" | "closed" | "reopened" | "active";
+            level?: number;
+            /** Format: date-time */
+            window_from: string;
+            /** Format: date-time */
+            window_to: string;
+            event_count: number;
+            events: components["schemas"]["RiskDrillEvent"][];
+        };
     };
     responses: {
         /** @description 参数格式错误 */
@@ -12173,6 +12228,10 @@ export interface operations {
                 level?: number;
                 /** @description period */
                 period?: string;
+                /** @description 点击趋势点下钻日期（YYYY-MM-DD），需位于查询时窗内 */
+                drill_period?: string;
+                /** @description 下钻指标：opened/closed/reopened/active */
+                drill_metric?: "opened" | "closed" | "reopened" | "active";
             };
             header: {
                 /** @description 当前授权组织，租户从访问令牌解析 */
