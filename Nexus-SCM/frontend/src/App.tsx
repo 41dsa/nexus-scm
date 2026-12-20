@@ -129,6 +129,9 @@ const QualityPage = lazy(() =>
 const ApprovalRoutesPage = lazy(() =>
   import("./pages/ApprovalRoutesPage").then((module) => ({ default: module.ApprovalRoutesPage })),
 );
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((module) => ({ default: module.DashboardPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -198,6 +201,7 @@ const router = createBrowserRouter([
       { path: "p/45", element: <LazyRoute><AgentConfigPage /></LazyRoute> },
       { path: "p/57", element: <LazyRoute><QualityPage /></LazyRoute> },
       { path: "p/62", element: <LazyRoute><ApprovalRoutesPage /></LazyRoute> },
+      { path: "p/2", element: <LazyRoute><DashboardPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

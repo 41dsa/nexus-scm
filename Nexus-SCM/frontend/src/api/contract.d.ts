@@ -4251,6 +4251,13 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["DashboardSummary"];
+            trends?: components["schemas"]["DashboardTrendBucket"][];
+            level_distribution?: components["schemas"]["DashboardLevelBucket"][];
+            regions?: components["schemas"]["DashboardRegionBucket"][];
+            risk_events?: components["schemas"]["DashboardRiskEvent"][];
+            severe_risk_events?: components["schemas"]["DashboardRiskEvent"][];
+            exposure_lines?: components["schemas"]["DashboardExposureLine"][];
         };
         TasksClaimInput: {
             /**
@@ -11243,6 +11250,80 @@ export interface components {
             approval_count: number;
             delegation_count: number;
             note: string;
+        };
+        DashboardCardMetric: {
+            value: string;
+            numerator?: string;
+            denominator?: string;
+            note?: string;
+        };
+        DashboardExposureLine: {
+            /** Format: uuid */
+            line_id: string;
+            /** Format: uuid */
+            sales_id?: string;
+            order_no: string;
+            /** Format: uuid */
+            org_id?: string;
+            /** Format: uuid */
+            material_id?: string;
+            open_qty: string;
+            risk_qty: string;
+            covered_qty: string;
+            unit_price?: string;
+            currency: string;
+            exposure: string;
+            impact_count: number;
+            risk_ids: string[];
+        };
+        DashboardSummary: {
+            /** Format: date */
+            business_day: string;
+            /** Format: uuid */
+            snapshot_id?: string;
+            period_days: number;
+            currency: string;
+            otif?: string;
+            active_events: number;
+            severe_events: number;
+            group_exposure: string;
+            exposure_line_count: number;
+            note: string;
+        };
+        DashboardTrendBucket: {
+            /** Format: date */
+            period: string;
+            opened: number;
+            closed: number;
+            active: number;
+        };
+        DashboardLevelBucket: {
+            level: number;
+            active_events: number;
+        };
+        DashboardRegionBucket: {
+            region: string;
+            /** Format: uuid */
+            org_id: string;
+            active_events: number;
+            severe_events: number;
+            exposure: string;
+            currency: string;
+        };
+        DashboardRiskEvent: {
+            /** Format: uuid */
+            id: string;
+            fingerprint: string;
+            level: number;
+            state: string;
+            /** Format: uuid */
+            org_id: string;
+            /** Format: date-time */
+            detected_at: string;
+            /** Format: date-time */
+            closed_at?: string;
+            /** Format: uuid */
+            owner_id?: string;
         };
     };
     responses: {

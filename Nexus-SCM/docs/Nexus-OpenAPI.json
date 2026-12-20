@@ -403,7 +403,14 @@
           "gov.snapshot",
           "risk.impact",
           "plan.line",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.org",
+          "risk.risk",
+          "plan.sales",
+          "plan.pod",
+          "gov.job",
+          "gov.audit",
+          "gov.connector"
         ],
         "x-requirements": [
           "SCM-FR-WKS-006"
@@ -620,7 +627,14 @@
           "gov.metric",
           "gov.snapshot",
           "risk.impact",
-          "plan.line"
+          "plan.line",
+          "gov.org",
+          "risk.risk",
+          "plan.sales",
+          "plan.pod",
+          "gov.job",
+          "gov.audit",
+          "gov.connector"
         ],
         "x-requirements": [
           "SCM-FR-WKS-006",
@@ -30969,6 +30983,51 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          "trends": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/DashboardTrendBucket"
+            }
+          },
+          "level_distribution": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/DashboardLevelBucket"
+            }
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/DashboardRegionBucket"
+            }
+          },
+          "risk_events": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/DashboardRiskEvent"
+            }
+          },
+          "severe_risk_events": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/DashboardRiskEvent"
+            }
+          },
+          "exposure_lines": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/DashboardExposureLine"
+            }
           }
         },
         "additionalProperties": false,
@@ -50628,6 +50687,299 @@
           "approval_count",
           "delegation_count",
           "note"
+        ]
+      },
+      "DashboardCardMetric": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "numerator": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "denominator": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "DashboardExposureLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sales_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "open_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "risk_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "covered_qty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "unit_price": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "exposure": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "impact_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "risk_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "line_id",
+          "order_no",
+          "open_qty",
+          "risk_qty",
+          "covered_qty",
+          "currency",
+          "exposure",
+          "impact_count",
+          "risk_ids"
+        ]
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "business_day": {
+            "type": "string",
+            "format": "date"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "otif": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "active_events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "severe_events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "group_exposure": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "exposure_line_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "business_day",
+          "period_days",
+          "currency",
+          "active_events",
+          "severe_events",
+          "group_exposure",
+          "exposure_line_count",
+          "note"
+        ]
+      },
+      "DashboardTrendBucket": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "opened": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "period",
+          "opened",
+          "closed",
+          "active"
+        ]
+      },
+      "DashboardLevelBucket": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "active_events": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "level",
+          "active_events"
+        ]
+      },
+      "DashboardRegionBucket": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active_events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "severe_events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exposure": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "region",
+          "org_id",
+          "active_events",
+          "severe_events",
+          "exposure",
+          "currency"
+        ]
+      },
+      "DashboardRiskEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fingerprint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "fingerprint",
+          "level",
+          "state",
+          "org_id",
+          "detected_at"
         ]
       }
     },
