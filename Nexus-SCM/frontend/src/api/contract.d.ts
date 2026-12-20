@@ -7022,6 +7022,40 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            shipment_ref_no?: string;
+            mode?: string;
+            carrier?: string;
+            leg_seq?: number;
+            shipment_leg_count?: number;
+            /** Format: uuid */
+            origin_id?: string;
+            origin_code?: string;
+            origin_kind?: string;
+            origin_zone?: string;
+            origin_lat?: number;
+            origin_lon?: number;
+            /** Format: uuid */
+            target_id?: string;
+            target_code?: string;
+            target_kind?: string;
+            target_zone?: string;
+            target_lat?: number;
+            target_lon?: number;
+            /** Format: date-time */
+            planned_at?: string;
+            /** Format: date-time */
+            eta?: string;
+            /** Format: date-time */
+            actual_at?: string;
+            /** @enum {string} */
+            position_state?: "live" | "stale" | "no_position" | "arrived";
+            current_lat?: number;
+            current_lon?: number;
+            freshness_note?: string;
+            milestones?: components["schemas"]["TrackingMilestone"][];
+            gaps?: components["schemas"]["TrackingGap"][];
+            planned_trajectory?: components["schemas"]["TrackingPoint"][];
+            actual_trajectory?: components["schemas"]["TrackingPoint"][];
         };
         TrackingRowPage: {
             /** @description 当前页数据 */
@@ -7050,6 +7084,9 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["TrackingSummary"];
+            shipments?: components["schemas"]["TrackingShipmentBrief"][];
+            sites?: components["schemas"]["TrackingSiteBrief"][];
         };
         ShipmentsRow: {
             /**
@@ -10188,6 +10225,67 @@ export interface components {
             code: string;
             kind: string;
             zone: string;
+        };
+        TrackingMilestone: {
+            /** Format: uuid */
+            id: string;
+            seq: number;
+            location: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            received_at: string;
+            zone: string;
+            site_code?: string;
+            lat?: number;
+            lon?: number;
+        };
+        TrackingGap: {
+            /** Format: date-time */
+            from_at: string;
+            /** Format: date-time */
+            to_at: string;
+            reason: string;
+            from_lat?: number;
+            from_lon?: number;
+            to_lat?: number;
+            to_lon?: number;
+        };
+        TrackingPoint: {
+            label: string;
+            /** Format: date-time */
+            at?: string;
+            /** Format: uuid */
+            site_id?: string;
+            site_code?: string;
+            seq?: number;
+            lat?: number;
+            lon?: number;
+        };
+        TrackingSummary: {
+            leg_count: number;
+            in_transit_count: number;
+            arrived_count: number;
+            live_count: number;
+            stale_count: number;
+            no_position_count: number;
+            gap_count: number;
+        };
+        TrackingShipmentBrief: {
+            /** Format: uuid */
+            id: string;
+            ref_no: string;
+            mode: string;
+            carrier: string;
+        };
+        TrackingSiteBrief: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kind: string;
+            zone: string;
+            lat?: number;
+            lon?: number;
         };
     };
     responses: {

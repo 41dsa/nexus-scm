@@ -93,6 +93,9 @@ const OrderHistoryPage = lazy(() =>
 const ForecastsPage = lazy(() =>
   import("./pages/ForecastsPage").then((module) => ({ default: module.ForecastsPage })),
 );
+const TrackingPage = lazy(() =>
+  import("./pages/TrackingPage").then((module) => ({ default: module.TrackingPage })),
+);
 
 const queryClient = createQueryClient();
 
@@ -150,6 +153,7 @@ const router = createBrowserRouter([
       { path: "p/11", element: <LazyRoute><RisksPage /></LazyRoute> },
       { path: "p/27", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "p/30", element: <LazyRoute><ForecastsPage /></LazyRoute> },
+      { path: "p/33", element: <LazyRoute><TrackingPage /></LazyRoute> },
       { path: "p/:index", element: <LazyRoute><PagePlaceholder /></LazyRoute> },
       { path: "jobs/:jobId", element: <LazyRoute><JobStatusPage /></LazyRoute> },
       { path: "framework-check", element: <LazyRoute><FrameworkDemoPage /></LazyRoute> },

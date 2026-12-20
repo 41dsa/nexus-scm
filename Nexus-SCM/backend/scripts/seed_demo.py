@@ -1277,6 +1277,202 @@ def seed_data(engine) -> None:
                     "adjusted_at": adjusted_at,
                 },
             )
+        # P33 运输地图演示：计划线路、实际轨迹、定位过期、无信号断点、已到达与无定位
+        conn.execute(
+            text(
+                """
+                UPDATE logi.site SET lat = 31.30, lon = 120.62
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {"t": str(demo.TENANT_ID), "id": str(demo.SITE_SUZHOU)},
+        )
+        p33_extra_sites = [
+            ("HZ", "SITE-HZ", "DC", "30.27", "120.15"),
+            ("NJ", "SITE-NJ", "WH", "32.06", "118.80"),
+            ("NB", "SITE-NB", "PORT", "29.87", "121.55"),
+        ]
+        p33_site_ids: dict[str, str] = {}
+        for key_name, code, kind, lat_text, lon_text in p33_extra_sites:
+            site_id = str(uuid5(NAMESPACE_URL, f"nexus-p33-site:{key_name}"))
+            p33_site_ids[key_name] = site_id
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.site
+                      (tenant_id, id, org_id, code, kind, zone, calendar, lat, lon)
+                    VALUES (:t, :id, :org, :code, :kind, 'Asia/Shanghai', 'D',
+                            CAST(:lat AS numeric), CAST(:lon AS numeric))
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET code = EXCLUDED.code, kind = EXCLUDED.kind, zone = EXCLUDED.zone,
+                        calendar = EXCLUDED.calendar, lat = EXCLUDED.lat, lon = EXCLUDED.lon
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": site_id,
+                    "org": str(demo.ORG_HUADONG),
+                    "code": code,
+                    "kind": kind,
+                    "lat": lat_text,
+                    "lon": lon_text,
+                },
+            )
+        p33_site_sz = str(demo.SITE_SUZHOU)
+        p33_sites = {
+            "SZ": p33_site_sz,
+            "HZ": p33_site_ids["HZ"],
+            "NJ": p33_site_ids["NJ"],
+            "NB": p33_site_ids["NB"],
+        }
+        p33_shipments = [
+            (
+                "SHP-P33-01",
+                "ROAD",
+                "顺丰模拟",
+                "SZ",
+                "NJ",
+                datetime(2026, 12, 20, 5, 30, tzinfo=UTC),
+                datetime(2026, 12, 20, 12, 0, tzinfo=UTC),
+                None,
+                [
+                    (1, "SZ", datetime(2026, 12, 20, 6, 0, tzinfo=UTC)),
+                    (2, "HZ", datetime(2026, 12, 20, 9, 0, tzinfo=UTC)),
+                ],
+            ),
+            (
+                "SHP-P33-02",
+                "ROAD",
+                "中通模拟",
+                "SZ",
+                "NJ",
+                datetime(2026, 12, 20, 6, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 16, 0, tzinfo=UTC),
+                None,
+                [
+                    (1, "SZ", datetime(2026, 12, 20, 6, 0, tzinfo=UTC)),
+                    (3, "NJ", datetime(2026, 12, 20, 11, 50, tzinfo=UTC)),
+                ],
+            ),
+            (
+                "SHP-P33-03",
+                "ROAD",
+                "跨越模拟",
+                "SZ",
+                "HZ",
+                datetime(2026, 12, 20, 2, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 6, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 5, 40, tzinfo=UTC),
+                [
+                    (1, "SZ", datetime(2026, 12, 20, 2, 0, tzinfo=UTC)),
+                    (2, "HZ", datetime(2026, 12, 20, 5, 40, tzinfo=UTC)),
+                ],
+            ),
+            (
+                "SHP-P33-04",
+                "SEA",
+                "中远模拟",
+                "SZ",
+                "HZ",
+                datetime(2026, 12, 20, 10, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 18, 0, tzinfo=UTC),
+                None,
+                [
+                    (1, "SZ", datetime(2026, 12, 20, 10, 0, tzinfo=UTC)),
+                    (2, "HZ", datetime(2026, 12, 20, 11, 30, tzinfo=UTC)),
+                ],
+            ),
+            (
+                "SHP-P33-05",
+                "ROAD",
+                "德邦模拟",
+                "SZ",
+                "NB",
+                datetime(2026, 12, 20, 8, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 18, 0, tzinfo=UTC),
+                None,
+                [],
+            ),
+        ]
+        for (
+            ref_no,
+            mode,
+            carrier,
+            origin_key,
+            target_key,
+            planned_at,
+            eta,
+            actual_at,
+            milestones,
+        ) in p33_shipments:
+            shipment_id = str(uuid5(NAMESPACE_URL, f"nexus-p33-shipment:{ref_no}"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.shipment (tenant_id, id, ref_no, mode, carrier)
+                    VALUES (:t, :id, :ref, :mode, :carrier)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET ref_no = EXCLUDED.ref_no, mode = EXCLUDED.mode, carrier = EXCLUDED.carrier
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": shipment_id,
+                    "ref": ref_no,
+                    "mode": mode,
+                    "carrier": carrier,
+                },
+            )
+            leg_id = str(uuid5(NAMESPACE_URL, f"nexus-p33-leg:{ref_no}:1"))
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.leg
+                      (tenant_id, id, shipment_id, origin_id, target_id, seq, planned_at, eta, actual_at)
+                    VALUES (:t, :id, :ship, :origin, :target, 1, :planned, :eta, :actual)
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET shipment_id = EXCLUDED.shipment_id, origin_id = EXCLUDED.origin_id,
+                        target_id = EXCLUDED.target_id, planned_at = EXCLUDED.planned_at,
+                        eta = EXCLUDED.eta, actual_at = EXCLUDED.actual_at
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": leg_id,
+                    "ship": shipment_id,
+                    "origin": p33_sites[origin_key],
+                    "target": p33_sites[target_key],
+                    "planned": planned_at,
+                    "eta": eta,
+                    "actual": actual_at,
+                },
+            )
+            for seq, site_key, occurred_at in milestones:
+                milestone_id = str(uuid5(NAMESPACE_URL, f"nexus-p33-milestone:{ref_no}:{seq}"))
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO logi.milestone
+                          (tenant_id, id, leg_id, seq, location, occurred_at, received_at, zone)
+                        VALUES (:t, :id, :leg, :seq, :loc, :occ, :rec, 'Asia/Shanghai')
+                        ON CONFLICT (tenant_id, id) DO UPDATE
+                        SET leg_id = EXCLUDED.leg_id, seq = EXCLUDED.seq,
+                            location = EXCLUDED.location, occurred_at = EXCLUDED.occurred_at,
+                            received_at = EXCLUDED.received_at, zone = EXCLUDED.zone
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": milestone_id,
+                        "leg": leg_id,
+                        "seq": seq,
+                        "loc": p33_extra_sites[[x[0] for x in p33_extra_sites].index(site_key)][1]
+                        if site_key in p33_site_ids
+                        else "WH-SUZHOU",
+                        "occ": occurred_at,
+                        "rec": occurred_at + timedelta(minutes=1),
+                    },
+                )
         # P44 智能体管理演示：来源身份、职责、工具白名单、启停状态与运行费用（模拟数据）
         demo_agents = [
             (

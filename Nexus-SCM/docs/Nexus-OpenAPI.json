@@ -37659,6 +37659,139 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "shipment_ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "leg_seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "shipment_leg_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "origin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_lat": {
+            "type": "number"
+          },
+          "origin_lon": {
+            "type": "number"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_lat": {
+            "type": "number"
+          },
+          "target_lon": {
+            "type": "number"
+          },
+          "planned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actual_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "position_state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "stale",
+              "no_position",
+              "arrived"
+            ]
+          },
+          "current_lat": {
+            "type": "number"
+          },
+          "current_lon": {
+            "type": "number"
+          },
+          "freshness_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "milestones": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TrackingMilestone"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/TrackingGap"
+            }
+          },
+          "planned_trajectory": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/TrackingPoint"
+            }
+          },
+          "actual_trajectory": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TrackingPoint"
+            }
           }
         },
         "additionalProperties": false,
@@ -37726,6 +37859,23 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TrackingSummary"
+          },
+          "shipments": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TrackingShipmentBrief"
+            }
+          },
+          "sites": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TrackingSiteBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -46167,6 +46317,241 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "zone"
+        ]
+      },
+      "TrackingMilestone": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "location",
+          "occurred_at",
+          "received_at",
+          "zone"
+        ]
+      },
+      "TrackingGap": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "from_lat": {
+            "type": "number"
+          },
+          "from_lon": {
+            "type": "number"
+          },
+          "to_lat": {
+            "type": "number"
+          },
+          "to_lon": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from_at",
+          "to_at",
+          "reason"
+        ]
+      },
+      "TrackingPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "TrackingSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "leg_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_transit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "arrived_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "live_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stale_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "no_position_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gap_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "leg_count",
+          "in_transit_count",
+          "arrived_count",
+          "live_count",
+          "stale_count",
+          "no_position_count",
+          "gap_count"
+        ]
+      },
+      "TrackingShipmentBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "ref_no",
+          "mode",
+          "carrier"
+        ]
+      },
+      "TrackingSiteBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
           }
         },
         "required": [

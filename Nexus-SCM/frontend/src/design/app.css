@@ -1057,3 +1057,24 @@ body {
   white-space: pre-wrap;
   line-height: 1.7;
 }
+
+.tracking-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.tracking-map-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tracking-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 380px;
+}

@@ -31,6 +31,7 @@ from app.modules.gov.shipments import router as shipments_router
 from app.modules.gov.suppliers import router as suppliers_router
 from app.modules.gov.tasks import router as tasks_router
 from app.modules.gov.tiers import router as tiers_router
+from app.modules.gov.tracking import router as tracking_router
 from app.modules.gov.users import router as users_router
 from app.modules.gov.workspace import router as workspace_router
 
@@ -50,6 +51,7 @@ router.include_router(agents_router)
 router.include_router(permissions_router)
 router.include_router(orgs_router)
 router.include_router(orders_router)
+router.include_router(tracking_router)
 router.include_router(order_history_router)
 router.include_router(forecasts_router)
 router.include_router(policies_router)

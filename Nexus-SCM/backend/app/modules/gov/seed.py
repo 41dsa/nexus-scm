@@ -104,6 +104,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "tiers.read",
             "tiers.document",
             "shipments.read",
+            "tracking.read",
             "orders.read",
             "order-history.read",
             "purchase-lines.read",
@@ -140,6 +141,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         role_code="planner",
         actions=(
             "orders.read",
+            "tracking.read",
             "order-history.read",
             "forecasts.read",
             "jobs.read",
@@ -270,6 +272,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "workspace.read",
             "workspace.save-view",
             "shipments.read",
+            "tracking.read",
             "forecasts.read",
             "forecasts.predict",
             "forecasts.adjust",
