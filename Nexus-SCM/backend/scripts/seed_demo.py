@@ -1473,6 +1473,112 @@ def seed_data(engine) -> None:
                         "rec": occurred_at + timedelta(minutes=1),
                     },
                 )
+        # P35 运输详情演示：ETA 修订历史、签收冻结、到货对账任务与通知、时间线
+        p35_leg_arrived = str(uuid5(NAMESPACE_URL, "nexus-p33-leg:SHP-P33-03:1"))
+        p35_leg_live = str(uuid5(NAMESPACE_URL, "nexus-p33-leg:SHP-P33-04:1"))
+        p35_arrived_history = json.dumps(
+            [
+                {
+                    "eta": "2026-12-20T06:30:00+00:00",
+                    "previous_eta": "2026-12-20T06:00:00+00:00",
+                    "recorded_at": "2026-12-20T03:00:00+00:00",
+                    "source": "TMS-EST-005",
+                }
+            ],
+            ensure_ascii=False,
+        )
+        p35_live_history = json.dumps(
+            [
+                {
+                    "eta": "2026-12-20T17:30:00+00:00",
+                    "previous_eta": "2026-12-20T18:00:00+00:00",
+                    "recorded_at": "2026-12-20T10:30:00+00:00",
+                    "source": "TMS-EST-001",
+                },
+                {
+                    "eta": "2026-12-20T18:45:00+00:00",
+                    "previous_eta": "2026-12-20T17:30:00+00:00",
+                    "recorded_at": "2026-12-20T11:15:00+00:00",
+                    "source": "TMS-EST-002",
+                },
+            ],
+            ensure_ascii=False,
+        )
+        conn.execute(
+            text(
+                """
+                UPDATE logi.leg
+                SET eta = CAST(:eta AS timestamptz), eta_history = CAST(:history AS jsonb),
+                    reconcile_state = 'pending', reconcile_requested_at = :req
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p35_leg_arrived,
+                "eta": "2026-12-20T06:30:00+00:00",
+                "history": p35_arrived_history,
+                "req": datetime(2026, 12, 20, 5, 41, tzinfo=UTC),
+            },
+        )
+        conn.execute(
+            text(
+                """
+                UPDATE logi.leg
+                SET eta = CAST(:eta AS timestamptz), eta_history = CAST(:history AS jsonb),
+                    reconcile_state = 'not_due', reconcile_requested_at = NULL
+                WHERE tenant_id = :t AND id = :id
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p35_leg_live,
+                "eta": "2026-12-20T18:45:00+00:00",
+                "history": p35_live_history,
+            },
+        )
+        p35_task_id = str(uuid5(NAMESPACE_URL, "nexus-p35-task:SHP-P33-03:reconcile"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.task (tenant_id, id, owner_id, due_at, state, reason)
+                VALUES (:t, :id, :owner, :due, 'open', :reason)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET owner_id = EXCLUDED.owner_id, due_at = EXCLUDED.due_at,
+                    state = EXCLUDED.state, reason = EXCLUDED.reason
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p35_task_id,
+                "owner": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "due": datetime(2026, 12, 21, 5, 41, tzinfo=UTC),
+                "reason": (
+                    f"journey:{p35_leg_arrived}:reconcile 到货对账："
+                    "运单 SHP-P33-03 第1段已签收（跨越模拟）"
+                ),
+            },
+        )
+        p35_notice_id = str(uuid5(NAMESPACE_URL, "nexus-p35-notice:SHP-P33-03:reconcile"))
+        conn.execute(
+            text(
+                """
+                INSERT INTO risk.notice
+                  (tenant_id, id, task_id, recipient_id, channel, stage, dedup)
+                VALUES (:t, :id, :task, :recipient, 'in_app', 'arrival_reconciliation', :dedup)
+                ON CONFLICT (tenant_id, id) DO UPDATE
+                SET task_id = EXCLUDED.task_id, recipient_id = EXCLUDED.recipient_id,
+                    channel = EXCLUDED.channel, stage = EXCLUDED.stage, dedup = EXCLUDED.dedup
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p35_notice_id,
+                "task": p35_task_id,
+                "recipient": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "dedup": f"arrival-reconciliation:{p35_task_id}",
+            },
+        )
         # P44 智能体管理演示：来源身份、职责、工具白名单、启停状态与运行费用（模拟数据）
         demo_agents = [
             (

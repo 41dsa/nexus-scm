@@ -7210,6 +7210,39 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            shipment_id?: string;
+            shipment_ref_no?: string;
+            mode?: string;
+            carrier?: string;
+            /** Format: date-time */
+            planned_at?: string;
+            /** Format: uuid */
+            origin_id?: string;
+            origin_code?: string;
+            origin_zone?: string;
+            /** Format: uuid */
+            target_id?: string;
+            target_code?: string;
+            target_zone?: string;
+            has_milestones?: boolean;
+            /** @enum {string} */
+            arrival_state?: "in_transit" | "signed";
+            prediction_frozen?: boolean;
+            /** @enum {string} */
+            reconciliation_state?: "not_due" | "pending" | "completed";
+            /** Format: date-time */
+            reconcile_requested_at?: string;
+            /** Format: date-time */
+            previous_eta?: string;
+            eta_update_source?: string;
+            /** Format: date-time */
+            eta_updated_at?: string;
+            eta_updated_count?: number;
+            eta_history?: components["schemas"]["JourneyEtaRevision"][];
+            timeline?: components["schemas"]["JourneyTimelineEvent"][];
+            contact_tasks?: components["schemas"]["JourneyTask"][];
+            notices?: components["schemas"]["JourneyNotice"][];
         };
         JourneysRowPage: {
             /** @description 当前页数据 */
@@ -7238,6 +7271,8 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["JourneySummary"];
+            shipments?: components["schemas"]["JourneyShipmentBrief"][];
         };
         DelaysCorrectInput: {
             /** Format: uuid */
@@ -10286,6 +10321,69 @@ export interface components {
             zone: string;
             lat?: number;
             lon?: number;
+        };
+        JourneyTimelineEvent: {
+            /** Format: uuid */
+            id: string;
+            seq: number;
+            location: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            received_at: string;
+            zone: string;
+        };
+        JourneyEtaRevision: {
+            /** Format: date-time */
+            eta: string;
+            /** Format: date-time */
+            previous_eta?: string;
+            /** Format: date-time */
+            recorded_at: string;
+            source: string;
+        };
+        JourneyTask: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "contact" | "reconcile";
+            state: string;
+            /** Format: uuid */
+            owner_id?: string;
+            /** Format: date-time */
+            due_at: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        JourneyNotice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            task_id?: string;
+            channel: string;
+            stage: string;
+            dedup: string;
+            receipt?: string;
+            /** Format: date-time */
+            read_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        JourneySummary: {
+            journey_count: number;
+            signed_count: number;
+            in_transit_count: number;
+            eta_updated_count: number;
+            reconcile_pending_count: number;
+            contact_task_count: number;
+        };
+        JourneyShipmentBrief: {
+            /** Format: uuid */
+            id: string;
+            ref_no: string;
+            mode: string;
+            carrier: string;
         };
     };
     responses: {

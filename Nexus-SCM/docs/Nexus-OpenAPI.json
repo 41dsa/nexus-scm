@@ -13314,7 +13314,8 @@
           "logi.milestone",
           "logi.leg",
           "risk.notice",
-          "gov.request_record"
+          "gov.request_record",
+          "risk.task"
         ],
         "x-requirements": [
           "SCM-FR-LOG-014"
@@ -13520,7 +13521,8 @@
           "logi.shipment",
           "logi.milestone",
           "logi.leg",
-          "risk.notice"
+          "risk.notice",
+          "risk.task"
         ],
         "x-requirements": [
           "SCM-FR-LOG-011",
@@ -28873,7 +28875,9 @@
           "gov.raw_event",
           "gov.batch",
           "gov.inbox",
-          "gov.request_record"
+          "gov.request_record",
+          "risk.task",
+          "risk.notice"
         ],
         "x-requirements": [],
         "x-tests": [],
@@ -38189,6 +38193,127 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "shipment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipment_ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "planned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "origin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origin_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "origin_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "target_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "has_milestones": {
+            "type": "boolean"
+          },
+          "arrival_state": {
+            "type": "string",
+            "enum": [
+              "in_transit",
+              "signed"
+            ]
+          },
+          "prediction_frozen": {
+            "type": "boolean"
+          },
+          "reconciliation_state": {
+            "type": "string",
+            "enum": [
+              "not_due",
+              "pending",
+              "completed"
+            ]
+          },
+          "reconcile_requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta_update_source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "eta_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eta_updated_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eta_history": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/JourneyEtaRevision"
+            }
+          },
+          "timeline": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/JourneyTimelineEvent"
+            }
+          },
+          "contact_tasks": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/JourneyTask"
+            }
+          },
+          "notices": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/JourneyNotice"
+            }
           }
         },
         "additionalProperties": false,
@@ -38256,6 +38381,16 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/JourneySummary"
+          },
+          "shipments": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/JourneyShipmentBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -46559,6 +46694,239 @@
           "code",
           "kind",
           "zone"
+        ]
+      },
+      "JourneyTimelineEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "location",
+          "occurred_at",
+          "received_at",
+          "zone"
+        ]
+      },
+      "JourneyEtaRevision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_eta": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "eta",
+          "recorded_at",
+          "source"
+        ]
+      },
+      "JourneyTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "reconcile"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "due_at",
+          "reason",
+          "created_at"
+        ]
+      },
+      "JourneyNotice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "dedup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "stage",
+          "dedup",
+          "created_at"
+        ]
+      },
+      "JourneySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "journey_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "signed_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_transit_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eta_updated_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reconcile_pending_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contact_task_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "journey_count",
+          "signed_count",
+          "in_transit_count",
+          "eta_updated_count",
+          "reconcile_pending_count",
+          "contact_task_count"
+        ]
+      },
+      "JourneyShipmentBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "ref_no",
+          "mode",
+          "carrier"
         ]
       }
     },

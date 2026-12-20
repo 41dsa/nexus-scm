@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
@@ -501,9 +501,13 @@ def ingest_milestone(
             context.session.execute(
                 text(
                     """
-                    SELECT id, origin_id, target_id, eta, actual_at FROM logi.leg
-                    WHERE tenant_id = :tenant AND id = :id
-                    FOR UPDATE
+                    SELECT l.id, l.origin_id, l.target_id, l.eta, l.actual_at,
+                           l.eta_history, l.seq AS leg_seq, s.ref_no AS shipment_ref_no,
+                           s.carrier
+                    FROM logi.leg l
+                    JOIN logi.shipment s ON s.tenant_id = l.tenant_id AND s.id = l.shipment_id
+                    WHERE l.tenant_id = :tenant AND l.id = :id
+                    FOR UPDATE OF l
                     """
                 ),
                 {"tenant": str(context.tenant_id), "id": str(payload.leg_id)},
@@ -560,24 +564,96 @@ def ingest_milestone(
             },
         )
         if leg["actual_at"] is not None:
-            # 已签收：迟到的新定位只留证据。
+            # 已签收：迟到的新定位只留证据，不回退签收状态，也不刷新预测 ETA。
             return "applied"
-        eta = _aware(payload.eta, "eta") if payload.eta is not None else leg["eta"]
-        actual_at = (
-            _aware(payload.actual_at, "actual_at")
-            if payload.actual_at is not None
-            else leg["actual_at"]
-        )
+        now = datetime.now(UTC)
+        if payload.actual_at is not None:
+            # 实际签收：停止预测刷新，记录到货对账状态并创建到货对账任务与通知记录。
+            actual_at = _aware(payload.actual_at, "actual_at")
+            context.session.execute(
+                text(
+                    """
+                    UPDATE logi.leg
+                    SET actual_at = :actual_at, reconcile_state = 'pending',
+                        reconcile_requested_at = :now
+                    WHERE tenant_id = :tenant AND id = :id
+                    """
+                ),
+                {
+                    "actual_at": actual_at,
+                    "now": now,
+                    "tenant": str(context.tenant_id),
+                    "id": str(payload.leg_id),
+                },
+            )
+            task_id = uuid4()
+            task_reason = (
+                f"journey:{leg['id']}:reconcile 到货对账：运单 {leg['shipment_ref_no']} "
+                f"第{leg['leg_seq']}段已签收（{leg['carrier']}）"
+            )
+            context.session.execute(
+                text(
+                    """
+                    INSERT INTO risk.task
+                      (tenant_id, id, owner_id, due_at, state, reason)
+                    VALUES (:tenant, :id, :owner, :due_at, 'open', :reason)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "tenant": str(context.tenant_id),
+                    "id": str(task_id),
+                    "owner": str(context.principal.person_id),
+                    "due_at": now + timedelta(days=1),
+                    "reason": task_reason,
+                },
+            )
+            context.session.execute(
+                text(
+                    """
+                    INSERT INTO risk.notice
+                      (tenant_id, id, task_id, recipient_id, channel, stage, dedup)
+                    VALUES (:tenant, :id, :task, :recipient, 'in_app',
+                            'arrival_reconciliation', :dedup)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "tenant": str(context.tenant_id),
+                    "id": str(uuid4()),
+                    "task": str(task_id),
+                    "recipient": str(context.principal.person_id),
+                    "dedup": f"arrival-reconciliation:{task_id}",
+                },
+            )
+            return "applied"
+        eta = leg["eta"]
+        history = list(leg["eta_history"] or [])
+        if payload.eta is not None:
+            new_eta = _aware(payload.eta, "eta")
+            old_eta = leg["eta"]
+            if old_eta is None or new_eta != old_eta:
+                history.append(
+                    {
+                        "eta": new_eta.isoformat(),
+                        "previous_eta": old_eta.isoformat() if old_eta is not None else None,
+                        "recorded_at": now.isoformat(),
+                        "source": f"event:{payload.event_key}#rev{payload.rev}",
+                    }
+                )
+            eta = new_eta
         context.session.execute(
             text(
                 """
-                UPDATE logi.leg SET eta = :eta, actual_at = :actual_at
+                UPDATE logi.leg
+                SET eta = :eta, actual_at = :actual_at, eta_history = CAST(:history AS jsonb)
                 WHERE tenant_id = :tenant AND id = :id
                 """
             ),
             {
                 "eta": eta,
-                "actual_at": actual_at,
+                "actual_at": leg["actual_at"],
+                "history": json.dumps(history, ensure_ascii=False),
                 "tenant": str(context.tenant_id),
                 "id": str(payload.leg_id),
             },
