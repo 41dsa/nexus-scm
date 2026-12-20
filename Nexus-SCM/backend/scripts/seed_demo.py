@@ -3854,6 +3854,86 @@ def seed_data(engine) -> None:
                 "chain": p62_chain,
             },
         )
+        # P09 节点详情演示：当班交付分段、已放行/待检入库批次（跨 UTC 日界）
+        p09_po_id = str(uuid5(NAMESPACE_URL, "nexus-p36-po:1"))
+        p09_plans = [
+            (
+                "00000000-0000-0000-0000-0000000000c1",
+                p09_po_id,
+                1,
+                datetime(2026, 12, 20, 2, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 4, 0, tzinfo=UTC),
+                30,
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c2",
+                p09_po_id,
+                2,
+                datetime(2026, 12, 20, 14, 0, tzinfo=UTC),
+                datetime(2026, 12, 20, 15, 0, tzinfo=UTC),
+                12,
+            ),
+        ]
+        for lp_id, po_id, seq, from_at, end_at, qty in p09_plans:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO buy.lotplan (tenant_id, id, po_id, seq, from_at, end_at, qty)
+                    VALUES (:t, :id, :po, :seq, :from_at, :end_at, :qty)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": lp_id,
+                    "po": po_id,
+                    "seq": seq,
+                    "from_at": from_at,
+                    "end_at": end_at,
+                    "qty": qty,
+                },
+            )
+        for receipt_id, lp_id, external, qty, released, received, released_at in (
+            (
+                "00000000-0000-0000-0000-0000000000c3",
+                "00000000-0000-0000-0000-0000000000c1",
+                "RCPT-P09-DEMO-1",
+                30,
+                30,
+                datetime(2026, 12, 20, 2, 30, tzinfo=UTC),
+                datetime(2026, 12, 20, 3, 30, tzinfo=UTC),
+            ),
+            (
+                "00000000-0000-0000-0000-0000000000c4",
+                "00000000-0000-0000-0000-0000000000c1",
+                "RCPT-P09-DEMO-2",
+                8,
+                0,
+                datetime(2026, 12, 20, 11, 30, tzinfo=UTC),
+                None,
+            ),
+        ):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO logi.receipt
+                      (tenant_id, id, lotplan_id, external, qty, released, rejected,
+                       received_at, released_at)
+                    VALUES (:t, :id, :lp, :ext, :qty, :released, 0, :received, :released_at)
+                    ON CONFLICT (tenant_id, id) DO NOTHING
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": receipt_id,
+                    "lp": lp_id,
+                    "ext": external,
+                    "qty": qty,
+                    "released": released,
+                    "received": received,
+                    "released_at": released_at,
+                },
+            )
         conn.commit()
 
 

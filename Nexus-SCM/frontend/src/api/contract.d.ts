@@ -4804,6 +4804,23 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            site_id?: string;
+            site_code?: string;
+            material_code?: string;
+            material_uom?: string;
+            stock_good?: string;
+            stock_blocked?: string;
+            stock_reserved?: string;
+            free_qty?: string;
+            demand_qty?: string;
+            inbound_shift_qty?: string;
+            lot_count?: number;
+            lots?: string[];
+            work_order_count?: number;
+            batch_count?: number;
+            /** Format: date */
+            local_date?: string;
         };
         NodesRowPage: {
             /** @description 当前页数据 */
@@ -4832,6 +4849,12 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["NodeSummary"];
+            inbound_plans?: components["schemas"]["NodeInboundPlan"][];
+            batches?: components["schemas"]["NodeReceiptBatch"][];
+            milestones?: components["schemas"]["NodeMilestone"][];
+            shortage_details?: components["schemas"]["NodeShortageDetail"][];
+            sites?: components["schemas"]["NodeSiteOption"][];
         };
         RiskTrendsRow: {
             /**
@@ -11324,6 +11347,143 @@ export interface components {
             closed_at?: string;
             /** Format: uuid */
             owner_id?: string;
+        };
+        NodeSummary: {
+            /** Format: uuid */
+            site_id: string;
+            site_code: string;
+            site_kind?: string;
+            zone: string;
+            calendar?: string;
+            shift: string;
+            /** Format: date-time */
+            shift_start: string;
+            /** Format: date-time */
+            shift_end: string;
+            /** Format: date */
+            local_date: string;
+            /** Format: date-time */
+            local_time: string;
+            material_count: number;
+            shortage_material_count: number;
+            inbound_shift_qty: string;
+            shortage_total: string;
+            pending_inspection_batches: number;
+            released_batches: number;
+            note: string;
+        };
+        NodeInboundPlan: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            po_id: string;
+            doc_no: string;
+            seq: number;
+            /** Format: uuid */
+            material_id: string;
+            material_code?: string;
+            qty: string;
+            /** Format: date-time */
+            from_at: string;
+            /** Format: date-time */
+            end_at: string;
+            /** Format: date */
+            local_date: string;
+            shift: string;
+        };
+        NodeReceiptBatch: {
+            /** Format: uuid */
+            id: string;
+            external: string;
+            source_kind: string;
+            /** Format: uuid */
+            lotplan_id?: string;
+            /** Format: uuid */
+            move_id?: string;
+            /** Format: uuid */
+            material_id?: string;
+            lot?: string;
+            qty: string;
+            released: string;
+            rejected: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            released_at?: string;
+            /** Format: date */
+            local_date: string;
+            /** Format: date-time */
+            local_datetime?: string;
+            source_zone?: string;
+            inspection_state: string;
+            inventory_released: boolean;
+            note?: string;
+        };
+        NodeMilestone: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            leg_id: string;
+            shipment_ref?: string;
+            location: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            received_at: string;
+            source_zone: string;
+            /** Format: date */
+            source_local_date?: string;
+            /** Format: date */
+            local_date: string;
+            /** Format: date-time */
+            local_datetime: string;
+            local_zone: string;
+            cross_midnight: boolean;
+        };
+        NodeWorkOrder: {
+            /** Format: uuid */
+            id: string;
+            work_no: string;
+            /** Format: uuid */
+            material_id: string;
+            qty: string;
+            /** Format: date-time */
+            due_at: string;
+            /** Format: date */
+            local_due_date: string;
+            frozen: boolean;
+        };
+        NodeGapPoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            work_order_id?: string;
+            work_no?: string;
+            cum_demand: string;
+            supply: string;
+            gap: string;
+            /** Format: date */
+            local_date?: string;
+        };
+        NodeShortageDetail: {
+            /** Format: uuid */
+            material_id: string;
+            material_code?: string;
+            demand_qty: string;
+            free_qty: string;
+            shortage_qty: string;
+            /** Format: date-time */
+            gap_at?: string;
+            work_orders: components["schemas"]["NodeWorkOrder"][];
+            gap_points: components["schemas"]["NodeGapPoint"][];
+        };
+        NodeSiteOption: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            kind: string;
+            zone: string;
+            calendar: string;
         };
     };
     responses: {

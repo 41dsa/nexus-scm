@@ -132,6 +132,7 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
             "jobs.read",
             "notifications.read",
             "notifications.subscribe",
+            "nodes.read",
             "dashboard.read",
             "workspace.read",
             "workspace.save-view",
@@ -222,6 +223,9 @@ DEMO_ACCOUNTS: tuple[DemoAccount, ...] = (
         role_code="system_admin",
         actions=(
             "risk-trends.read",
+            "nodes.read",
+            "dashboard.read",
+            "dashboard.refresh",
             "quality.read",
             "quality.scan",
             "quality.fix",

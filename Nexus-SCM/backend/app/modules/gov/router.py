@@ -26,6 +26,7 @@ from app.modules.gov.journeys import router as journeys_router
 from app.modules.gov.knowledge import router as knowledge_router
 from app.modules.gov.map import router as map_router
 from app.modules.gov.master_data import router as master_data_router
+from app.modules.gov.nodes import router as nodes_router
 from app.modules.gov.notifications import router as notifications_router
 from app.modules.gov.order_history import router as order_history_router
 from app.modules.gov.orders import router as orders_router
@@ -55,6 +56,7 @@ router.include_router(risk_trends_router)
 router.include_router(quality_router)
 router.include_router(approval_routes_router)
 router.include_router(dashboard_router)
+router.include_router(nodes_router)
 router.include_router(delays_router)
 router.include_router(returns_router)
 router.include_router(savings_router)

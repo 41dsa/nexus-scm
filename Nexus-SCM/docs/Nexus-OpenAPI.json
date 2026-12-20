@@ -3013,7 +3013,17 @@
           "logi.site",
           "logi.stock",
           "logi.receipt",
-          "buy.lotplan"
+          "buy.lotplan",
+          "plan.work_order",
+          "buy.po",
+          "buy.source",
+          "plan.material",
+          "logi.leg",
+          "logi.milestone",
+          "logi.shipment",
+          "gov.snapshot",
+          "gov.org",
+          "logi.move"
         ],
         "x-requirements": [
           "SCM-FR-CTL-021",
@@ -32505,6 +32515,72 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_uom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "stock_good": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "stock_blocked": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "stock_reserved": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "free_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "demand_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "inbound_shift_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "lot_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lots": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            }
+          },
+          "work_order_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "batch_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
           }
         },
         "additionalProperties": false,
@@ -32573,6 +32649,44 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/NodeSummary"
+          },
+          "inbound_plans": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/NodeInboundPlan"
+            }
+          },
+          "batches": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/NodeReceiptBatch"
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/NodeMilestone"
+            }
+          },
+          "shortage_details": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/NodeShortageDetail"
+            }
+          },
+          "sites": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/NodeSiteOption"
+            }
           }
         },
         "additionalProperties": false,
@@ -50980,6 +51094,506 @@
           "state",
           "org_id",
           "detected_at"
+        ]
+      },
+      "NodeSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "site_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "calendar": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "shift": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "shift_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shift_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "material_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shortage_material_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inbound_shift_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "shortage_total": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "pending_inspection_batches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "released_batches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "site_id",
+          "site_code",
+          "zone",
+          "shift",
+          "shift_start",
+          "shift_end",
+          "local_date",
+          "local_time",
+          "material_count",
+          "shortage_material_count",
+          "inbound_shift_qty",
+          "shortage_total",
+          "pending_inspection_batches",
+          "released_batches",
+          "note"
+        ]
+      },
+      "NodeInboundPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "po_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doc_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "from_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "shift": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id",
+          "po_id",
+          "doc_no",
+          "seq",
+          "material_id",
+          "qty",
+          "from_at",
+          "end_at",
+          "local_date",
+          "shift"
+        ]
+      },
+      "NodeReceiptBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "external": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "lotplan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "move_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "released": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "rejected": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_datetime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "inspection_state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "inventory_released": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "external",
+          "source_kind",
+          "qty",
+          "released",
+          "rejected",
+          "received_at",
+          "local_date",
+          "inspection_state",
+          "inventory_released"
+        ]
+      },
+      "NodeMilestone": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leg_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipment_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "source_local_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_datetime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "cross_midnight": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "leg_id",
+          "location",
+          "occurred_at",
+          "received_at",
+          "source_zone",
+          "local_date",
+          "local_datetime",
+          "local_zone",
+          "cross_midnight"
+        ]
+      },
+      "NodeWorkOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local_due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "frozen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "work_no",
+          "material_id",
+          "qty",
+          "due_at",
+          "local_due_date",
+          "frozen"
+        ]
+      },
+      "NodeGapPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "work_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "cum_demand": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "supply": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "gap": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "at",
+          "cum_demand",
+          "supply",
+          "gap"
+        ]
+      },
+      "NodeShortageDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "material_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "demand_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "free_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "shortage_qty": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,6})?$"
+          },
+          "gap_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "work_orders": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/NodeWorkOrder"
+            }
+          },
+          "gap_points": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/NodeGapPoint"
+            }
+          }
+        },
+        "required": [
+          "material_id",
+          "demand_qty",
+          "free_qty",
+          "shortage_qty",
+          "work_orders",
+          "gap_points"
+        ]
+      },
+      "NodeSiteOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "calendar": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "zone",
+          "calendar"
         ]
       }
     },
