@@ -3707,6 +3707,153 @@ def seed_data(engine) -> None:
                 "key": f"files.scan:{p57_fix_file_id}",
             },
         )
+        # P62 审批流程演示：两级金额路由、代理授权（有效/已到期）与在途待审批实例
+        p62_org = str(demo.ORG_HUADONG)
+        p62_steps = json.dumps(
+            [
+                {"step": 1, "kind": "review", "name": "finance_manager", "next": [2]},
+                {"step": 2, "kind": "end", "name": "完成", "next": []},
+            ],
+            ensure_ascii=False,
+        )
+        p62_routes = [
+            ("00000000-0000-0000-0000-0000000000b1", "0", "500000"),
+            ("00000000-0000-0000-0000-0000000000b2", "500000", None),
+        ]
+        for route_id, min_amt, max_amt in p62_routes:
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO gov.route
+                      (tenant_id, id, org_id, level, min_amt, max_amt, currency, steps, valid_from)
+                    VALUES (:t, :id, :org, 2, CAST(:min_amt AS numeric),
+                            CAST(:max_amt AS numeric), 'CNY', CAST(:steps AS jsonb),
+                            '2026-12-01T00:00:00+00:00')
+                    ON CONFLICT (tenant_id, id) DO UPDATE
+                    SET org_id = EXCLUDED.org_id, level = EXCLUDED.level,
+                        min_amt = EXCLUDED.min_amt, max_amt = EXCLUDED.max_amt,
+                        currency = EXCLUDED.currency, steps = EXCLUDED.steps,
+                        valid_from = EXCLUDED.valid_from, valid_to = NULL
+                    """
+                ),
+                {
+                    "t": str(demo.TENANT_ID),
+                    "id": route_id,
+                    "org": p62_org,
+                    "min_amt": min_amt,
+                    "max_amt": max_amt,
+                    "steps": p62_steps,
+                },
+            )
+        p62_finance_grant = conn.execute(
+            text(
+                """
+                SELECT id FROM gov.role_grant
+                WHERE tenant_id = :t AND org_id = :o AND person_id = :p
+                  AND role_code = 'finance_manager' AND valid_from <= now()
+                  AND (valid_to IS NULL OR valid_to > now())
+                ORDER BY valid_from LIMIT 1
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "o": p62_org,
+                "p": str(demo.ACCOUNTS_BY_KEY["finance"].person_id),
+            },
+        ).scalar_one_or_none()
+        if p62_finance_grant is not None:
+            for delegation_id, delegate_key, valid_from, valid_to in (
+                (
+                    "00000000-0000-0000-0000-0000000000b3",
+                    "buyer",
+                    datetime(2026, 12, 20, 0, 0, tzinfo=UTC),
+                    datetime(2026, 12, 23, 0, 0, tzinfo=UTC),
+                ),
+                (
+                    "00000000-0000-0000-0000-0000000000b4",
+                    "planner",
+                    datetime(2026, 12, 17, 0, 0, tzinfo=UTC),
+                    datetime(2026, 12, 19, 0, 0, tzinfo=UTC),
+                ),
+            ):
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO gov.delegation
+                          (tenant_id, id, grant_id, delegate_id, valid_from, valid_to)
+                        VALUES (:t, :id, :grant, :delegate, :vf, :vt)
+                        ON CONFLICT (tenant_id, id) DO UPDATE
+                        SET grant_id = EXCLUDED.grant_id, delegate_id = EXCLUDED.delegate_id,
+                            valid_from = EXCLUDED.valid_from, valid_to = EXCLUDED.valid_to
+                        """
+                    ),
+                    {
+                        "t": str(demo.TENANT_ID),
+                        "id": delegation_id,
+                        "grant": str(p62_finance_grant),
+                        "delegate": str(demo.ACCOUNTS_BY_KEY[delegate_key].person_id),
+                        "vf": valid_from,
+                        "vt": valid_to,
+                    },
+                )
+        p62_replen_id = "00000000-0000-0000-0000-0000000000b5"
+        conn.execute(
+            text(
+                """
+                INSERT INTO logi.replen
+                  (tenant_id, id, material_id, site_id, qty, min_qty, pack_size, due_at, snapshot_id)
+                VALUES (:t, :id, :mat, :site, 10, 1, 1, '2026-12-25T00:00:00+00:00', :snap)
+                ON CONFLICT (tenant_id, id) DO NOTHING
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": p62_replen_id,
+                "mat": str(demo.MATERIAL_ID),
+                "site": str(demo.SITE_SUZHOU),
+                "snap": policy_snapshot_id,
+            },
+        )
+        p62_chain = json.dumps(
+            {
+                "steps": [
+                    {
+                        "step": 1,
+                        "name": "finance_manager",
+                        "kind": "review",
+                        "assignees": [
+                            {
+                                "person_id": str(demo.ACCOUNTS_BY_KEY["finance"].person_id),
+                                "identity_key": demo.ACCOUNTS_BY_KEY["finance"].identity_key,
+                                "via_delegate": False,
+                            }
+                        ],
+                        "status": "ready",
+                    },
+                    {"step": 2, "name": "完成", "kind": "end", "assignees": [], "status": "ready"},
+                ],
+                "decision": "ready",
+            },
+            ensure_ascii=False,
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO decide.approval
+                  (tenant_id, id, replen_id, route_id, applicant_id, digest, chain, state, expires_at)
+                VALUES (:t, :id, :replen, '00000000-0000-0000-0000-0000000000b1', :applicant,
+                        :digest, CAST(:chain AS jsonb), 'pending', '2026-12-25T00:00:00+00:00')
+                """
+            ),
+            {
+                "t": str(demo.TENANT_ID),
+                "id": str(uuid4()),
+                "replen": p62_replen_id,
+                "applicant": str(demo.ACCOUNTS_BY_KEY["planner"].person_id),
+                "digest": f"demo-p62-approval-{uuid4().hex[:12]}",
+                "chain": p62_chain,
+            },
+        )
         conn.commit()
 
 

@@ -26053,7 +26053,11 @@
           "gov.delegation",
           "gov.role_grant",
           "decide.approval",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.person",
+          "gov.org",
+          "gov.audit",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-SYS-017",
@@ -26173,7 +26177,11 @@
           "gov.delegation",
           "gov.role_grant",
           "decide.approval",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.person",
+          "gov.org",
+          "gov.audit",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-SYS-018",
@@ -26286,7 +26294,11 @@
           "gov.delegation",
           "gov.role_grant",
           "decide.approval",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.person",
+          "gov.org",
+          "gov.audit",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-SYS-019"
@@ -26396,7 +26408,11 @@
           "gov.delegation",
           "gov.role_grant",
           "decide.approval",
-          "gov.request_record"
+          "gov.request_record",
+          "gov.person",
+          "gov.org",
+          "gov.audit",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-SYS-020"
@@ -26613,7 +26629,11 @@
           "gov.route",
           "gov.delegation",
           "gov.role_grant",
-          "decide.approval"
+          "decide.approval",
+          "gov.person",
+          "gov.org",
+          "gov.audit",
+          "gov.job"
         ],
         "x-requirements": [
           "SCM-FR-SYS-017",
@@ -30496,6 +30516,17 @@
               "tr-001"
             ],
             "description": "请求关联号，跨服务排查使用"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ApprovalRoutePreview"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false,
@@ -46092,6 +46123,26 @@
               "digest-01"
             ],
             "description": "服务端生成的冻结内容摘要，提交时原样回传"
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "org_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -46160,6 +46211,37 @@
             },
             "maxItems": 100,
             "description": "当前用户无权限查看的字段名称"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ApprovalRoutesSummary"
+          },
+          "approvals": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/ApprovalBrief"
+            }
+          },
+          "delegations": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/DelegationBrief"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "maxItems": 400,
+            "items": {
+              "$ref": "#/components/schemas/GrantBrief"
+            }
+          },
+          "persons": {
+            "type": "array",
+            "maxItems": 400,
+            "items": {
+              "$ref": "#/components/schemas/PersonBrief"
+            }
           }
         },
         "additionalProperties": false,
@@ -50102,6 +50184,450 @@
           "id",
           "classification",
           "digest"
+        ]
+      },
+      "ApprovalAssignee": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "via_delegate": {
+            "type": "boolean"
+          },
+          "delegation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "person_id",
+          "identity_key",
+          "via_delegate"
+        ]
+      },
+      "ApprovalPreviewStep": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "review",
+              "tool",
+              "branch",
+              "end"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "assignees": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ApprovalAssignee"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "escalated"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "step",
+          "name",
+          "kind",
+          "assignees",
+          "status"
+        ]
+      },
+      "ApprovalEscalation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "handling": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "step",
+          "name",
+          "reason",
+          "handling"
+        ]
+      },
+      "ApprovalIgnoredDelegation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegate_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "grant_id",
+          "delegate_id",
+          "reason"
+        ]
+      },
+      "ApprovalRoutePreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "route_org_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "route_level": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "amount": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "chain": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ApprovalPreviewStep"
+            }
+          },
+          "escalations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEscalation"
+            }
+          },
+          "ignored_delegations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ApprovalIgnoredDelegation"
+            }
+          },
+          "self_approval_blocked": {
+            "type": "boolean"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "escalated",
+              "blocked_self_approval"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "route_id",
+          "route_org_id",
+          "route_level",
+          "amount",
+          "currency",
+          "chain",
+          "escalations",
+          "ignored_delegations",
+          "decision",
+          "note"
+        ]
+      },
+      "ApprovalBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_ver": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "route_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "chain": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "row_ver",
+          "route_id",
+          "applicant_id",
+          "state",
+          "chain",
+          "expires_at"
+        ]
+      },
+      "DelegationBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_ver": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegate_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegate_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "scheduled",
+              "expired"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "row_ver",
+          "grant_id",
+          "delegate_id",
+          "valid_from",
+          "state"
+        ]
+      },
+      "GrantBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "org_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "person_id",
+          "identity_key",
+          "role_code",
+          "org_id",
+          "valid_from",
+          "active"
+        ]
+      },
+      "PersonBrief": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "id",
+          "identity_key",
+          "state"
+        ]
+      },
+      "ApprovalRoutesSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "route_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "level_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "approval_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "delegation_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "route_count",
+          "level_count",
+          "currency_count",
+          "approval_count",
+          "delegation_count",
+          "note"
         ]
       }
     },

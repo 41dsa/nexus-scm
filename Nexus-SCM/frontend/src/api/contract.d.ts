@@ -4059,6 +4059,11 @@ export interface components {
              * @example tr-001
              */
             trace: string;
+            preview?: components["schemas"]["ApprovalRoutePreview"];
+            /** Format: uuid */
+            approval_id?: string;
+            /** Format: uuid */
+            route_id?: string;
         };
         Written: {
             /**
@@ -10089,6 +10094,14 @@ export interface components {
              * @example digest-01
              */
             digest?: string;
+            /** Format: uuid */
+            org_id?: string;
+            org_code?: string;
+            /** Format: date-time */
+            valid_to?: string;
+            active?: boolean;
+            /** Format: date-time */
+            created_at?: string;
         };
         ApprovalRoutesRowPage: {
             /** @description 当前页数据 */
@@ -10117,6 +10130,11 @@ export interface components {
             next_cursor?: string;
             /** @description 当前用户无权限查看的字段名称 */
             redacted: string[];
+            summary?: components["schemas"]["ApprovalRoutesSummary"];
+            approvals?: components["schemas"]["ApprovalBrief"][];
+            delegations?: components["schemas"]["DelegationBrief"][];
+            grants?: components["schemas"]["GrantBrief"][];
+            persons?: components["schemas"]["PersonBrief"][];
         };
         AuditsExportInput: {
             filters: {
@@ -11110,6 +11128,121 @@ export interface components {
             id: string;
             classification: string;
             digest: string;
+        };
+        ApprovalAssignee: {
+            /** Format: uuid */
+            person_id: string;
+            identity_key: string;
+            via_delegate: boolean;
+            /** Format: uuid */
+            delegation_id?: string;
+            /** Format: date-time */
+            valid_to?: string;
+        };
+        ApprovalPreviewStep: {
+            step: number;
+            name: string;
+            /** @enum {string} */
+            kind: "review" | "tool" | "branch" | "end";
+            condition?: string;
+            role_code?: string;
+            assignees: components["schemas"]["ApprovalAssignee"][];
+            /** @enum {string} */
+            status: "ready" | "escalated";
+            note?: string;
+        };
+        ApprovalEscalation: {
+            step: number;
+            name: string;
+            reason: string;
+            handling: string;
+        };
+        ApprovalIgnoredDelegation: {
+            /** Format: uuid */
+            grant_id: string;
+            /** Format: uuid */
+            delegate_id: string;
+            /** Format: date-time */
+            valid_to?: string;
+            reason: string;
+        };
+        ApprovalRoutePreview: {
+            /** Format: uuid */
+            route_id: string;
+            /** Format: uuid */
+            route_org_id: string;
+            route_org_code?: string;
+            route_level: number;
+            amount: string;
+            currency: string;
+            chain: components["schemas"]["ApprovalPreviewStep"][];
+            escalations: components["schemas"]["ApprovalEscalation"][];
+            ignored_delegations: components["schemas"]["ApprovalIgnoredDelegation"][];
+            self_approval_blocked?: boolean;
+            /** @enum {string} */
+            decision: "ready" | "escalated" | "blocked_self_approval";
+            note: string;
+        };
+        ApprovalBrief: {
+            /** Format: uuid */
+            id: string;
+            row_ver: number;
+            /** Format: uuid */
+            route_id: string;
+            /** Format: uuid */
+            applicant_id: string;
+            state: string;
+            chain: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            digest?: string;
+        };
+        DelegationBrief: {
+            /** Format: uuid */
+            id: string;
+            row_ver: number;
+            /** Format: uuid */
+            grant_id: string;
+            /** Format: uuid */
+            delegate_id: string;
+            delegate_key?: string;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_to?: string;
+            /** @enum {string} */
+            state: "active" | "scheduled" | "expired";
+        };
+        GrantBrief: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string;
+            identity_key: string;
+            role_code: string;
+            /** Format: uuid */
+            org_id: string;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_to?: string;
+            active: boolean;
+        };
+        PersonBrief: {
+            /** Format: uuid */
+            id: string;
+            identity_key: string;
+            state: string;
+        };
+        ApprovalRoutesSummary: {
+            route_count: number;
+            level_count: number;
+            currency_count: number;
+            approval_count: number;
+            delegation_count: number;
+            note: string;
         };
     };
     responses: {
